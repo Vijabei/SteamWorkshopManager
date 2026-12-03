@@ -17,7 +17,7 @@ A Windows application designed to simplify the installation and management of St
 - 🔁 Batched downloads with automatic retries — reliable even for large collections
 - 🔍 Mod list with titles, sizes, update dates, and installed/update-available status
 - 🖼️ Detail pane per mod — preview image, tags and the full Workshop description, rendered from Steam's BBCode instead of showing raw markup
-- 🔗 Required mods and required DLC are detected and listed, and every requirement links straight into the built-in browser
+- 🔗 Required mods and required DLC are checked automatically - when mods are added and before installing. Mods whose requirements are missing from the list are shown side by side with what they need, and the missing mods can be added with one click. Every requirement links straight into the built-in browser. Only requirements the author linked under "Required items" on the Workshop page can be found; one named only in the description can be added from the built-in browser
 - 📚 Mod library — title, description, tags and preview of every mod you ever installed are kept locally, so the details survive a mod being removed from the Workshop
 - 📤 Export the library as Markdown files (one per mod, with YAML front matter) for your own notes or a server wiki
 - 🎨 Dark and light theme, switchable at any time
@@ -59,11 +59,13 @@ The switch at the top of the window chooses what the app does with the mods:
 
 Each mode has its own folder and its own mod list, and the window turns blue in archive mode, so the two are not confused. Archived mods are named by title: to play one, copy its folder into the game and rename it to the id in its `mod_<id>.info` file.
 
-Saving the **gallery images** reads each mod's Workshop page - many extra requests for a large collection. Steam may block you for a while when there are too many; the app then skips the remaining galleries and still installs the mods. Use it at your own risk.
+Saving the **gallery images** downloads every image on each mod's Workshop page - many extra requests for a large collection. Steam may block you for a while when there are too many; the app then notes which images are missing, still installs the mods, and fetches only the missing images when you press *Archive Mods* again later. An update of a mod keeps its gallery, including images the author has since removed from the page.
+
+Each mod's `mod_<id>.info` records what Steam knows about it: title, dates, size, the exact version (`Content Manifest`), the publishing account and everyone named under *Created by*, tags, the Workshop, store and collection pages, the required mods and DLC with links to their pages, every gallery image with its original address, and the full description.
 
 ## Notes on Steam usage
 
-- Collections are resolved through the official, public Steam Web API — no login and no API key. The Workshop page itself is only read for a mod's requirements and, in archive mode and only when turned on, for its gallery images.
+- Collections are resolved through the official, public Steam Web API — no login and no API key. The Workshop page itself is read once per mod, for its requirements; the same request yields the gallery and the authors, so archiving needs no second one.
 - Downloads use SteamCMD with anonymous login. Some games do not allow anonymous workshop downloads; affected items are reported as failed in the mod list.
 - Downloads run in small batches with automatic retries to stay well within Steam's limits.
 - Your Steam credentials are never requested or stored by this application.

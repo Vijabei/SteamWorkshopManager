@@ -18,6 +18,8 @@ namespace WorkshopManager
         public long TimeUpdated { get; set; }
         public long TimeCreated { get; set; }
         public bool Banned { get; set; }
+        public string Creator { get; set; } = "";
+        public List<ModAuthor> Authors { get; set; } = new();
 
         public List<ModRequirement> RequiredMods { get; set; } = new();
         public List<ModRequirement> RequiredDlc { get; set; } = new();
@@ -40,6 +42,8 @@ namespace WorkshopManager
             TimeUpdated = TimeUpdated,
             TimeCreated = TimeCreated,
             Banned = Banned,
+            Creator = Creator ?? "",
+            Authors = new List<ModAuthor>(Authors ?? new List<ModAuthor>()),
             RequiredMods = new List<ModRequirement>(RequiredMods),
             RequiredDlc = new List<ModRequirement>(RequiredDlc),
             RequirementsChecked = RequirementsChecked
@@ -156,6 +160,8 @@ namespace WorkshopManager
                 if (item.TimeUpdated > 0) entry.TimeUpdated = item.TimeUpdated;
                 if (item.TimeCreated > 0) entry.TimeCreated = item.TimeCreated;
                 entry.Banned = item.Banned;
+                entry.Creator = Prefer(item.Creator, entry.Creator);
+                if (item.Authors.Count > 0) entry.Authors = new List<ModAuthor>(item.Authors);
 
                 if (item.RequirementsChecked)
                 {

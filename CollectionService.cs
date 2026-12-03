@@ -279,6 +279,8 @@ namespace WorkshopManager
                         TimeCreated = ok ? ((long?)d["time_created"] ?? 0) : 0,
                         Description = ok ? ((string)d["description"] ?? "") : "",
                         PreviewUrl = ok ? ((string)d["preview_url"] ?? "") : "",
+                        Creator = ok ? ((string)d["creator"] ?? "") : "",
+                        ContentManifest = ok ? ((string)d["hcontent_file"] ?? "") : "",
                         Tags = ok ? string.Join(", ", (d["tags"] as JArray ?? new JArray())
                             .Select(t => (string)t["tag"]).Where(t => !string.IsNullOrEmpty(t))) : "",
                         // The API sends banned as 0/1, not as a boolean.

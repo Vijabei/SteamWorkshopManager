@@ -72,6 +72,29 @@ namespace WorkshopManager
         /// <summary>URL of the preview image, empty if unknown.</summary>
         public string PreviewUrl { get; set; } = "";
 
+        /// <summary>SteamID64 of the account that published the item, empty if unknown.</summary>
+        public string Creator { get; set; } = "";
+
+        /// <summary>
+        /// Steam's id for the content of the current version. Changes with
+        /// every update, so it tells which version an archived copy is.
+        /// </summary>
+        public string ContentManifest { get; set; } = "";
+
+        /// <summary>
+        /// The people the Workshop page names under "Created by" - often
+        /// more than the publishing account. Only known once the page has
+        /// been read.
+        /// </summary>
+        public List<ModAuthor> Authors { get; set; } = new();
+
+        /// <summary>
+        /// The gallery images listed on the Workshop page, null while the
+        /// page has not been read in this session. Kept only in memory, so
+        /// the requirement check and the gallery share one page request.
+        /// </summary>
+        public List<string> GalleryUrls { get; set; }
+
         /// <summary>
         /// True if the item is no longer obtainable from the Workshop -
         /// either banned by Valve or deleted by its author.
@@ -116,8 +139,32 @@ namespace WorkshopManager
             }
         }
 
+        /// <summary>
+        /// Takes over what the item's Workshop page says: requirements,
+        /// gallery and authors.
+        /// </summary>
+        public void ApplyPage(WorkshopPage page)
+        {
+            if (page == null) return;
+
+            RequiredMods = new List<ModRequirement>(page.Requirements.RequiredMods);
+            RequiredDlc = new List<ModRequirement>(page.Requirements.RequiredDlc);
+            RequirementsChecked = true;
+            GalleryUrls = new List<string>(page.GalleryUrls);
+
+            // A page without the block is a page in another layout, not a
+            // mod without authors - keep what is known.
+            if (page.Authors.Count > 0) Authors = new List<ModAuthor>(page.Authors);
+        }
+
+        /// <summary>Workshop page of a Workshop item.</summary>
+        public static string WorkshopUrlOf(string id) => $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}";
+
+        /// <summary>Store page of a game or DLC.</summary>
+        public static string StoreUrlOf(string appId) => $"https://store.steampowered.com/app/{appId}";
+
         /// <summary>Workshop page of this item.</summary>
-        public string WorkshopUrl => $"https://steamcommunity.com/sharedfiles/filedetails/?id={ModId}";
+        public string WorkshopUrl => WorkshopUrlOf(ModId);
 
         public WorkshopItemStatus Status { get; set; } = WorkshopItemStatus.Pending;
 
@@ -169,6 +216,8 @@ namespace WorkshopManager
                 Tags = fresh.Tags;
                 PreviewUrl = fresh.PreviewUrl;
                 Banned = fresh.Banned;
+                if (!string.IsNullOrEmpty(fresh.Creator)) Creator = fresh.Creator;
+                if (!string.IsNullOrEmpty(fresh.ContentManifest)) ContentManifest = fresh.ContentManifest;
                 if (string.IsNullOrEmpty(AppId)) AppId = fresh.AppId;
                 return true;
             }

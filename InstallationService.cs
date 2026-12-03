@@ -32,6 +32,15 @@ namespace WorkshopManager
         public int Installed { get; set; }
         public int Skipped { get; set; }
         public int Failed { get; set; }
+
+        /// <summary>Gallery images that could not be saved and are worth another try.</summary>
+        public int GalleryImagesMissing { get; set; }
+
+        /// <summary>Mods with at least one such image, or whose page could not be read for the gallery.</summary>
+        public int GalleryModsIncomplete { get; set; }
+
+        /// <summary>True if Steam refused requests as too many during the run.</summary>
+        public bool SteamRefused { get; set; }
     }
 
     /// <summary>
@@ -327,6 +336,9 @@ namespace WorkshopManager
                         case "linked collection": item.LinkedCollectionTitle = value; break;
                         case "tags": item.Tags = value; break;
                         case "preview image": item.PreviewUrl = value; break;
+                        case "author id": item.Creator = value; break;
+                        case "content manifest": item.ContentManifest = value; break;
+                        case "created by": AddAuthor(item.Authors, value); break;
                         case "requires mod": AddRequirement(item.RequiredMods, value); break;
                         case "requires dlc": AddRequirement(item.RequiredDlc, value); break;
                         case "requirements checked":
@@ -362,7 +374,11 @@ namespace WorkshopManager
             }
         }
 
-        /// <summary>Parses an "id|name" requirement line from an info file.</summary>
+        /// <summary>
+        /// Parses an "id|name" or "id|name|link" requirement line from an
+        /// info file. Earlier versions wrote no link; a name may contain "|"
+        /// itself, so the link is only split off when it looks like one.
+        /// </summary>
         private static void AddRequirement(List<ModRequirement> target, string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return;
@@ -371,11 +387,26 @@ namespace WorkshopManager
             var id = parts[0].Trim();
             if (id.Length == 0) return;
 
+            var name = parts.Length > 1 ? parts[1] : "";
+            var link = name.LastIndexOf("|http", StringComparison.OrdinalIgnoreCase);
+            if (link >= 0) name = name.Substring(0, link);
+
             target.Add(new ModRequirement
             {
                 Id = id,
-                Name = parts.Length > 1 ? parts[1].Trim() : ""
+                Name = name.Trim()
             });
+        }
+
+        /// <summary>Parses a "name|profile link" author line from an info file.</summary>
+        private static void AddAuthor(List<ModAuthor> target, string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+
+            var link = value.LastIndexOf("|http", StringComparison.OrdinalIgnoreCase);
+            target.Add(link >= 0
+                ? new ModAuthor { Name = value.Substring(0, link).Trim(), ProfileUrl = value.Substring(link + 1).Trim() }
+                : new ModAuthor { Name = value.Trim() });
         }
 
         /// <summary>
@@ -507,17 +538,28 @@ namespace WorkshopManager
                             continue;
                         }
 
-                        await InstallModAsync(mod, cancellationToken);
+                        await InstallModAsync(mod, result, cancellationToken);
                         statusChanged?.Invoke(mod);
                         result.Installed++;
                         ReportProcessed(() => $"Installed {installProgress.ProcessedMods} of {installProgress.TotalMods} mods");
                     }
                 }
 
+                // Mods skipped as installed still get what their archive lacks:
+                // gallery images that failed last time, requirements that
+                // were not known then. Only the missing parts are fetched.
+                var skipped = mods.Where(m => m.Status == WorkshopItemStatus.Skipped).ToList();
+                if (skipped.Count > 0)
+                {
+                    await CompleteInstalledAsync(skipped, installProgress, progress, result, cancellationToken);
+                }
+
                 if (options.CleanupWorkshopFiles)
                 {
                     await CleanupWorkshopFilesAsync(processedGameIds, cancellationToken);
                 }
+
+                result.SteamRefused = gallery?.Blocked == true;
 
                 logger.Info($"Installation finished: {result.Installed} installed, " +
                             $"{result.Skipped} skipped, {result.Failed} failed");
@@ -646,7 +688,7 @@ namespace WorkshopManager
             }
         }
 
-        private async Task InstallModAsync(WorkshopItem mod, CancellationToken cancellationToken)
+        private async Task InstallModAsync(WorkshopItem mod, InstallationResult result, CancellationToken cancellationToken)
         {
             try
             {
@@ -657,6 +699,11 @@ namespace WorkshopManager
 
                 var location = PlanLocation(layout, targetDir, mod, index);
                 Directory.CreateDirectory(location.BaseDir);
+
+                // Read before the folder is replaced: the info file may sit inside it
+                // Kept even with the gallery option off now, so the record of
+                // what an earlier run saved is not lost on an update.
+                var previousGallery = layout.IsArchive ? GalleryRecord.FromInfoFile(location.InfoPath) : null;
 
                 // Some games (e.g. mods shipping a "mods" folder) expect the
                 // folder contents merged into the target; everything else is
@@ -682,7 +729,8 @@ namespace WorkshopManager
                     }
                     else
                     {
-                        ReplaceDirectory(sourceDir, location.ModDir, cancellationToken);
+                        ReplaceDirectory(sourceDir, location.ModDir, cancellationToken,
+                            keepFolder: layout.IsArchive ? GalleryService.FolderName : null);
                         installedTo = location.ModDir;
                     }
                 }, cancellationToken);
@@ -692,26 +740,32 @@ namespace WorkshopManager
                 // because creating a file changes its folder's date, and the
                 // dates are set last.
                 (string Path, DateTime? Uploaded) preview = (null, null);
-                var galleryImages = new List<(string Path, DateTime? Uploaded)>();
+                GalleryRecord galleryRecord = installedTo != null ? previousGallery : null;
                 if (installedTo != null)
                 {
                     preview = await AddArchiveExtrasAsync(installedTo, mod, cancellationToken);
-                    if (gallery != null) galleryImages = await gallery.SaveAsync(mod, installedTo, cancellationToken);
+                    if (gallery != null)
+                    {
+                        galleryRecord = await gallery.SaveAsync(mod, installedTo, previousGallery, readPage: true, cancellationToken);
+                        CountGallery(galleryRecord, result);
+                    }
                 }
 
-                await WriteInfoFileAsync(location, mod,
-                    layout.WorkshopDates, cancellationToken);
+                await WriteInfoFileAsync(location, mod, layout.WorkshopDates, galleryRecord, cancellationToken);
                 index.Record(gameTarget, location);
 
                 if (installedTo != null && layout.WorkshopDates)
                 {
+                    // Every gallery image carries the day it was uploaded -
+                    // the kept ones from earlier runs as much as the new ones.
+                    // That is the truer date for a picture, so it survives the
+                    // stamping. Changing a file's date leaves its folder's alone.
+                    var galleryDates = FileDates(Path.Combine(installedTo, GalleryService.FolderName));
+
                     ApplyWorkshopDates(installedTo, mod);
 
-                    // The picture has a date of its own - the day it was
-                    // uploaded - and that is the truer one for it. Changing a
-                    // file's date leaves its folder's alone.
                     if (preview.Path != null) ImageCache.StampDate(preview.Path, preview.Uploaded);
-                    foreach (var image in galleryImages) ImageCache.StampDate(image.Path, image.Uploaded);
+                    foreach (var (file, date) in galleryDates) ImageCache.StampDate(file, date);
                 }
 
                 mod.Status = WorkshopItemStatus.Installed;
@@ -805,41 +859,289 @@ namespace WorkshopManager
         /// </summary>
         private static async Task WriteInfoFileAsync(
             InstallLocation location, WorkshopItem mod, bool workshopDates,
-            CancellationToken cancellationToken)
+            GalleryRecord gallery, CancellationToken cancellationToken)
         {
-            string requirementLines =
-                string.Concat(mod.RequiredMods.Select(r => $"Requires Mod: {r.Id}|{r.Name}\n")) +
-                string.Concat(mod.RequiredDlc.Select(r => $"Requires DLC: {r.Id}|{r.Name}\n"));
-
             location.TimeUpdated = mod.TimeUpdated;
 
-            await File.WriteAllTextAsync(
-                location.InfoPath,
-                "# Mod Info\n" +
-                $"Steam Workshop ID: {mod.ModId}\n" +
-                $"Game ID: {mod.AppId}\n" +
-                $"Title: {mod.Title}\n" +
-                $"Folder: {location.FolderName}\n" +
-                // Lets the app find this file again when it is not beside
-                // the mod folder, where older versions always put it.
-                $"Info Inside Folder: {(location.InfoInside ? "yes" : "no")}\n" +
-                $"Collection: {location.CollectionTitle}\n" +
-                $"Linked Collection: {location.LinkedCollectionTitle}\n" +
-                $"Time Updated: {mod.TimeUpdated}\n" +
-                $"Time Updated (readable): {mod.TimeUpdatedText}\n" +
-                $"Time Created: {mod.TimeCreated}\n" +
-                $"Time Created (readable): {mod.TimeCreatedText}\n" +
-                $"Tags: {mod.Tags}\n" +
-                $"Preview Image: {mod.PreviewUrl}\n" +
-                $"Workshop Page: {mod.WorkshopUrl}\n" +
-                $"Requirements Checked: {(mod.RequirementsChecked ? "yes" : "no")}\n" +
-                requirementLines +
-                (workshopDates ? "" : $"Installation Date: {DateTime.Now}\n") +
-                "\n# Description\n" +
-                mod.Description,
-                cancellationToken
-            );
+            var text = new StringBuilder();
+            void Line(string line) => text.Append(line).Append('\n');
+
+            Line("# Mod Info");
+            Line($"Steam Workshop ID: {mod.ModId}");
+            Line($"Game ID: {mod.AppId}");
+            if (!string.IsNullOrEmpty(mod.AppId)) Line($"Game Store Page: {WorkshopItem.StoreUrlOf(mod.AppId)}");
+            Line($"Title: {mod.Title}");
+            Line($"Folder: {location.FolderName}");
+            // Lets the app find this file again when it is not beside
+            // the mod folder, where older versions always put it.
+            Line($"Info Inside Folder: {(location.InfoInside ? "yes" : "no")}");
+            Line($"Collection: {location.CollectionTitle}");
+            var collectionPage = PageOfCollection(mod.Collection, location.CollectionTitle);
+            if (collectionPage != null) Line($"Collection Page: {collectionPage}");
+            Line($"Linked Collection: {location.LinkedCollectionTitle}");
+            var linkedPage = PageOfCollection(mod.LinkedCollection, location.LinkedCollectionTitle);
+            if (linkedPage != null) Line($"Linked Collection Page: {linkedPage}");
+            Line($"Time Updated: {mod.TimeUpdated}");
+            Line($"Time Updated (readable): {mod.TimeUpdatedText}");
+            Line($"Time Created: {mod.TimeCreated}");
+            Line($"Time Created (readable): {mod.TimeCreatedText}");
+            if (mod.FileSize > 0)
+            {
+                Line($"File Size: {mod.FileSize}");
+                Line($"File Size (readable): {mod.FileSizeText}");
+            }
+            // Changes with every update, so it names the exact version kept here
+            if (!string.IsNullOrEmpty(mod.ContentManifest)) Line($"Content Manifest: {mod.ContentManifest}");
+            if (!string.IsNullOrEmpty(mod.Creator))
+            {
+                Line($"Author ID: {mod.Creator}");
+                Line($"Author Profile: https://steamcommunity.com/profiles/{mod.Creator}");
+            }
+            foreach (var author in mod.Authors) Line($"Created By: {author.Name}|{author.ProfileUrl}");
+            Line($"Tags: {mod.Tags}");
+            Line($"Preview Image: {mod.PreviewUrl}");
+            Line($"Workshop Page: {mod.WorkshopUrl}");
+            Line($"Requirements Checked: {(mod.RequirementsChecked ? "yes" : "no")}");
+            foreach (var r in mod.RequiredMods) Line($"Requires Mod: {r.Id}|{r.Name}|{WorkshopItem.WorkshopUrlOf(r.Id)}");
+            foreach (var r in mod.RequiredDlc) Line($"Requires DLC: {r.Id}|{r.Name}|{WorkshopItem.StoreUrlOf(r.Id)}");
+            if (gallery != null)
+            {
+                foreach (var line in gallery.ToInfoLines()) Line(line);
+            }
+            Line($"Written By: Workshop Manager {UpdateService.GetCurrentVersion()}");
+            if (!workshopDates) Line($"Installation Date: {DateTime.Now}");
+            Line("");
+            Line("# Description");
+            text.Append(mod.Description);
+
+            await File.WriteAllTextAsync(location.InfoPath, text.ToString(), cancellationToken);
         }
+
+        /// <summary>
+        /// The Workshop page of the collection a mod was filed under, if the
+        /// collection it came from in this session is that one. A mod kept
+        /// where an earlier collection put it gets no link to the current one.
+        /// </summary>
+        private static string PageOfCollection(CollectionNode node, string filedUnder)
+        {
+            if (node == null || string.IsNullOrEmpty(filedUnder)) return null;
+            return node.Title == filedUnder ? node.WorkshopUrl : null;
+        }
+
+        /// <summary>
+        /// Rewrites the given keys of an existing info file and leaves every
+        /// other line as it is - for a mod that was not installed again, whose
+        /// file must keep describing the version on disk. Lines with those
+        /// keys are dropped and the new ones put where the first of them was,
+        /// or else before the description. With keepDates the file keeps its
+        /// dates, as everything stamped with Workshop dates must.
+        /// </summary>
+        internal static void UpdateInfoLines(string infoPath, IReadOnlyCollection<string> keys,
+            IEnumerable<string> newLines, bool keepDates)
+        {
+            var created = File.GetCreationTimeUtc(infoPath);
+            var written = File.GetLastWriteTimeUtc(infoPath);
+
+            var lines = File.ReadAllLines(infoPath).ToList();
+            var description = lines.FindIndex(l => l.StartsWith("# Description", StringComparison.OrdinalIgnoreCase));
+            var headerEnd = description < 0 ? lines.Count : description;
+
+            int insertAt = -1;
+            for (int i = headerEnd - 1; i >= 0; i--)
+            {
+                var separator = lines[i].IndexOf(':');
+                if (separator < 0) continue;
+
+                var key = lines[i].Substring(0, separator).Trim();
+                if (!keys.Any(k => k.Equals(key, StringComparison.OrdinalIgnoreCase))) continue;
+
+                lines.RemoveAt(i);
+                headerEnd--;
+                insertAt = i;
+            }
+
+            if (insertAt < 0)
+            {
+                // Before the blank line that separates the description
+                insertAt = headerEnd;
+                while (insertAt > 0 && lines[insertAt - 1].Length == 0) insertAt--;
+            }
+
+            lines.InsertRange(insertAt, newLines);
+
+            // Written in place, as the app writes info files: "\n" endings,
+            // and no new file that would change the folder's date.
+            File.WriteAllText(infoPath, string.Join("\n", lines) + (description < 0 ? "\n" : ""));
+
+            if (!keepDates) return;
+            File.SetCreationTimeUtc(infoPath, created);
+            File.SetLastWriteTimeUtc(infoPath, written);
+        }
+
+        /// <summary>Files directly in a folder with their modification date; empty if the folder is not there.</summary>
+        private static List<(string File, DateTime? Date)> FileDates(string directory)
+        {
+            var dates = new List<(string, DateTime?)>();
+            if (!Directory.Exists(directory)) return dates;
+
+            foreach (var file in Directory.EnumerateFiles(directory))
+            {
+                dates.Add((file, File.GetLastWriteTimeUtc(file)));
+            }
+            return dates;
+        }
+
+        private static void CountGallery(GalleryRecord record, InstallationResult result)
+        {
+            if (record == null) return;
+
+            if (!record.Read || record.MissingCount > 0) result.GalleryModsIncomplete++;
+            result.GalleryImagesMissing += record.MissingCount;
+        }
+
+        /// <summary>
+        /// Completes the archive of mods that are installed already, without
+        /// installing them again: gallery images still missing, and the
+        /// requirements when the info file was written before they were known.
+        /// Only what is missing is fetched; a gallery whose page has been read
+        /// once needs no page request for that.
+        ///
+        /// Used for the mods a run skips, and on its own to try the missing
+        /// gallery images again.
+        /// </summary>
+        public async Task<InstallationResult> CompleteInstalledAsync(
+            IReadOnlyList<WorkshopItem> mods, CancellationToken cancellationToken)
+        {
+            var result = new InstallationResult();
+            index = new InstalledIndex();
+            gallery = layout.Gallery ? new GalleryService(logger) : null;
+
+            await CompleteInstalledAsync(mods, null, null, result, cancellationToken);
+
+            result.SteamRefused = gallery?.Blocked == true;
+            return result;
+        }
+
+        private async Task CompleteInstalledAsync(
+            IReadOnlyList<WorkshopItem> mods, InstallationProgress installProgress,
+            IProgress<InstallationProgress> progress, InstallationResult result,
+            CancellationToken cancellationToken)
+        {
+            for (int i = 0; i < mods.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var mod = mods[i];
+                var location = FindInstalled(layout, targetDir, mod, index);
+                if (location == null || !File.Exists(location.InfoPath)) continue;
+
+                try
+                {
+                    await CompleteOneAsync(mod, location, result, cancellationToken, () =>
+                    {
+                        if (progress == null || installProgress == null) return;
+                        installProgress.CurrentOperation = $"Completing the archive of {mod.Title} ({i + 1} of {mods.Count})";
+                        progress.Report(installProgress);
+                    });
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    logger.Warning($"Could not complete the archive of mod {mod.ModId}: {ex.Message}");
+                }
+            }
+        }
+
+        private async Task CompleteOneAsync(
+            WorkshopItem mod, InstallLocation location, InstallationResult result,
+            CancellationToken cancellationToken, Action reportStart)
+        {
+            // The gallery first: if it has to read the Workshop page, the
+            // requirements come with it and are recorded below as well.
+            if (gallery != null) await CompleteGalleryAsync(mod, location, result, cancellationToken, reportStart);
+
+            // Requirements learned since the file was written
+            var onDisk = ReadInfoFile(location.InfoPath);
+            if (mod.RequirementsChecked && onDisk != null && !onDisk.RequirementsChecked)
+            {
+                UpdateInfoLines(location.InfoPath,
+                    new[] { "Requirements Checked", "Requires Mod", "Requires DLC" },
+                    RequirementLines(mod), layout.WorkshopDates);
+                logger.Info($"Recorded the requirements of installed mod {mod.ModId} in its info file");
+            }
+        }
+
+        private async Task CompleteGalleryAsync(
+            WorkshopItem mod, InstallLocation location, InstallationResult result,
+            CancellationToken cancellationToken, Action reportStart)
+        {
+            var modDir = location.ModDir;
+            if (!Directory.Exists(modDir) || SamePath(modDir, location.BaseDir)) return;
+
+            var previous = GalleryRecord.FromInfoFile(location.InfoPath);
+            if (previous != null && previous.Read && previous.MissingCount == 0 &&
+                previous.Entries.Where(e => e.State == GalleryImageState.Saved)
+                    .All(e => File.Exists(Path.Combine(modDir, GalleryService.FolderName, e.FileName))))
+            {
+                return;
+            }
+
+            reportStart();
+
+            // Adding files changes the dates of the folders they go into;
+            // the archive's folders keep the dates they were given.
+            var galleryDir = Path.Combine(modDir, GalleryService.FolderName);
+            var modDirDates = (Directory.GetCreationTimeUtc(modDir), Directory.GetLastWriteTimeUtc(modDir));
+            var galleryExisted = Directory.Exists(galleryDir);
+            var galleryDirDates = galleryExisted
+                ? (Directory.GetCreationTimeUtc(galleryDir), Directory.GetLastWriteTimeUtc(galleryDir))
+                : default;
+
+            var record = await gallery.SaveAsync(mod, modDir, previous, readPage: false, cancellationToken);
+            CountGallery(record, result);
+
+            UpdateInfoLines(location.InfoPath, new[] { GalleryRecord.ReadKey, GalleryRecord.ImageKey },
+                record.ToInfoLines(), layout.WorkshopDates);
+
+            if (!layout.WorkshopDates) return;
+
+            try
+            {
+                Directory.SetCreationTimeUtc(modDir, modDirDates.Item1);
+                Directory.SetLastWriteTimeUtc(modDir, modDirDates.Item2);
+
+                if (galleryExisted)
+                {
+                    Directory.SetCreationTimeUtc(galleryDir, galleryDirDates.Item1);
+                    Directory.SetLastWriteTimeUtc(galleryDir, galleryDirDates.Item2);
+                }
+                else if (Directory.Exists(galleryDir))
+                {
+                    // New, so it takes the mod's dates like every folder in it
+                    Directory.SetCreationTimeUtc(galleryDir, modDirDates.Item1);
+                    Directory.SetLastWriteTimeUtc(galleryDir, modDirDates.Item2);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"Could not restore the folder dates of {modDir}: {ex.Message}");
+            }
+        }
+
+        private static IEnumerable<string> RequirementLines(WorkshopItem mod)
+        {
+            yield return $"Requirements Checked: {(mod.RequirementsChecked ? "yes" : "no")}";
+            foreach (var r in mod.RequiredMods) yield return $"Requires Mod: {r.Id}|{r.Name}|{WorkshopItem.WorkshopUrlOf(r.Id)}";
+            foreach (var r in mod.RequiredDlc) yield return $"Requires DLC: {r.Id}|{r.Name}|{WorkshopItem.StoreUrlOf(r.Id)}";
+        }
+
+        private static bool SamePath(string a, string b) =>
+            string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar),
+                          Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar),
+                          StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Adds the optional archive files to a mod's folder: the preview
@@ -931,7 +1233,8 @@ namespace WorkshopManager
         ///
         /// Only call this for a folder that belongs to this one mod.
         /// </summary>
-        private void ReplaceDirectory(string sourceDir, string destDir, CancellationToken cancellationToken)
+        private void ReplaceDirectory(string sourceDir, string destDir, CancellationToken cancellationToken,
+            string keepFolder = null)
         {
             var staging = destDir + ".installing";
             var previous = destDir + ".previous";
@@ -979,6 +1282,15 @@ namespace WorkshopManager
                 throw;
             }
 
+            if (keepFolder != null && !CarryOver(Path.Combine(previous, keepFolder), Path.Combine(destDir, keepFolder)))
+            {
+                // Deleting the old copy now would delete what the archive
+                // was meant to keep. Leave it for the user to rescue.
+                logger.Warning($"Installed, but the previous version stays at {previous}: " +
+                               $"its \"{keepFolder}\" folder could not be moved into the new one");
+                return;
+            }
+
             try
             {
                 DeleteIfExists(previous);
@@ -987,6 +1299,50 @@ namespace WorkshopManager
             {
                 // The new version is in place; the old copy is only clutter
                 logger.Warning($"Installed, but could not remove the previous version at {previous}: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Moves a folder the archive added - the gallery - from the
+        /// previous version of a mod into the new one, so an update does not
+        /// throw away images the Workshop may no longer have. Files the new
+        /// version brings itself are left alone. Returns false if anything
+        /// could not be moved.
+        /// </summary>
+        private bool CarryOver(string from, string to)
+        {
+            if (!Directory.Exists(from)) return true;
+
+            try
+            {
+                if (!Directory.Exists(to))
+                {
+                    Directory.Move(from, to);
+                    return true;
+                }
+
+                var complete = true;
+                foreach (var file in Directory.EnumerateFiles(from))
+                {
+                    var target = Path.Combine(to, Path.GetFileName(file));
+                    if (File.Exists(target)) continue;
+
+                    try
+                    {
+                        File.Move(file, target);
+                    }
+                    catch (Exception ex)
+                    {
+                        complete = false;
+                        logger.Warning($"Could not keep {file}: {ex.Message}");
+                    }
+                }
+                return complete;
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"Could not keep {from}: {ex.Message}");
+                return false;
             }
         }
 

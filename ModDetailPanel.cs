@@ -233,13 +233,17 @@ namespace WorkshopManager
 
             if (!item.RequirementsChecked)
             {
-                requirementsLabel.Text = "Requirements: not checked yet - use \"Check requirements\".";
+                requirementsLabel.Text = "Requirements: not checked yet. They are checked before installing, " +
+                                         "or now with \"Check requirements\".";
                 return;
             }
 
             if (item.RequiredMods.Count == 0 && item.RequiredDlc.Count == 0)
             {
-                requirementsLabel.Text = "Requirements: none declared.";
+                // Only the linked "Required items" can be found - say so, or
+                // "none" reads as "needs nothing".
+                requirementsLabel.Text = "Requirements: none linked on the Workshop page. " +
+                                         "Some authors name them only in the description below.";
                 return;
             }
 

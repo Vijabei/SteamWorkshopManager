@@ -24,6 +24,29 @@ namespace WorkshopManager
         public List<ModRequirement> RequiredDlc { get; } = new();
     }
 
+    /// <summary>One of the people a Workshop page names under "Created by".</summary>
+    public class ModAuthor
+    {
+        public string Name { get; set; } = "";
+        public string ProfileUrl { get; set; } = "";
+    }
+
+    /// <summary>
+    /// What a mod's Workshop page tells beyond the Web API: the declared
+    /// requirements, the gallery and the authors. All three come from the
+    /// same page, so one request serves the requirement check, the gallery
+    /// and the info file alike.
+    /// </summary>
+    public class WorkshopPage
+    {
+        public ModRequirements Requirements { get; set; } = new();
+
+        /// <summary>Original-size URLs of the gallery images, in page order.</summary>
+        public List<string> GalleryUrls { get; set; } = new();
+
+        public List<ModAuthor> Authors { get; set; } = new();
+    }
+
     /// <summary>
     /// Reads the "Required Items" and "Required DLC" blocks from a workshop
     /// item page.
@@ -46,6 +69,12 @@ namespace WorkshopManager
         // The DLC name sits in its own span, itself wrapping a store link.
         private static readonly Regex RequiredDlcPattern = new(
             @"<span\s+class=""requiredDLCName"">\s*<a\s+href=""[^""]*store\.steampowered\.com/app/(?<id>\d+)[^""]*""[^>]*>\s*(?<name>[^<]*?)\s*</a>",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Each author is a block with a link to the profile and the name as
+        // the first text of its content.
+        private static readonly Regex AuthorPattern = new(
+            @"class=""friendBlockLinkOverlay""\s+href=""(?<url>https://steamcommunity\.com/[^""]+)""[\s\S]*?class=""friendBlockContent"">\s*(?<name>[^<]*?)\s*<br",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly HttpClient http = CreateClient();
@@ -72,6 +101,48 @@ namespace WorkshopManager
         public async Task<ModRequirements> FetchAsync(string modId, CancellationToken cancellationToken)
         {
             return Parse(await FetchPageAsync(modId, cancellationToken));
+        }
+
+        /// <summary>
+        /// Fetches a mod's Workshop page and reads everything this app takes
+        /// from it. Throws only on network/HTTP failures.
+        /// </summary>
+        public static async Task<WorkshopPage> FetchWorkshopPageAsync(string modId, CancellationToken cancellationToken)
+        {
+            return ParsePage(await FetchPageAsync(modId, cancellationToken));
+        }
+
+        /// <summary>Reads requirements, gallery and authors from a page. Exposed for testing.</summary>
+        public static WorkshopPage ParsePage(string html) => new()
+        {
+            Requirements = Parse(html),
+            GalleryUrls = GalleryService.Parse(html),
+            Authors = ParseAuthors(html)
+        };
+
+        /// <summary>The people under "Created by", in page order.</summary>
+        public static List<ModAuthor> ParseAuthors(string html)
+        {
+            var authors = new List<ModAuthor>();
+            if (string.IsNullOrEmpty(html)) return authors;
+
+            var start = html.IndexOf("creatorsBlock", StringComparison.Ordinal);
+            if (start < 0) return authors;
+
+            // The block ends with the next page panel; the cap guards against
+            // a layout without that marker.
+            var end = html.IndexOf("<!--", start, StringComparison.Ordinal);
+            if (end < 0 || end - start > 30000) end = Math.Min(html.Length, start + 30000);
+
+            foreach (Match match in AuthorPattern.Matches(html.Substring(start, end - start)))
+            {
+                var name = WebUtilityDecode(match.Groups["name"].Value);
+                var url = match.Groups["url"].Value;
+                if (authors.Exists(a => a.ProfileUrl == url)) continue;
+                authors.Add(new ModAuthor { Name = name, ProfileUrl = url });
+            }
+
+            return authors;
         }
 
         /// <summary>

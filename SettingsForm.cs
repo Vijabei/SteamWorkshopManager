@@ -221,8 +221,9 @@ namespace WorkshopManager
             galleryBox.CheckedChanged += ConfirmGallery;
 
             AddRow(40);
-            galleryWarning = Hint("Reads every mod's Workshop page: many extra requests. Steam may block " +
-                                      "you for a while - use at your own risk. Mods still install when it does.");
+            galleryWarning = Hint("Downloads every image of each mod's gallery: many extra requests. Steam may block " +
+                                      "you for a while - use at your own risk. Mods still install, and the missing " +
+                                      "images are fetched the next time you archive.");
             galleryWarning.Margin = new Padding(24, 0, 3, 3);
             layout.Controls.Add(galleryWarning, 1, row);
             layout.SetColumnSpan(galleryWarning, 2);
@@ -494,11 +495,12 @@ namespace WorkshopManager
             if (!galleryBox.Checked) return;
 
             var answer = ThemedMessage.Show(
-                "Saving the gallery reads each mod's Workshop page and downloads every image on it - " +
+                "Saving the gallery downloads every image on each mod's Workshop page - " +
                 "for a large collection that is thousands of requests.\n\n" +
-                "Steam answers too many requests by blocking you for a while. The app then skips " +
-                "the remaining galleries and keeps installing the mods, but the block may also affect " +
-                "your browser on the Steam Community for some time.\n\n" +
+                "Steam answers too many requests by blocking you for a while. The app then notes " +
+                "which images are missing and keeps installing the mods; archiving again later " +
+                "fetches only those images. The block may also affect your browser on the Steam " +
+                "Community for some time.\n\n" +
                 "Turn it on anyway?",
                 "Gallery images", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
 

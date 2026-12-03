@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -1202,7 +1204,7 @@ namespace WorkshopManager
                 var items = await collectionService.GetDetailsAsync(
                     ids, CancellationToken.None, new Progress<string>(UpdateStatus), fallbackAppId);
 
-                AddItemsToList(items);
+                await CheckAddedModsAsync(AddItemsToList(items));
             }
             catch (Exception ex)
             {
@@ -1272,8 +1274,10 @@ namespace WorkshopManager
                     }
                 }
 
-                AddItemsToList(items);
+                var added = AddItemsToList(items);
                 urlBox.Clear();
+
+                await CheckAddedModsAsync(added);
             }
             catch (Exception ex)
             {
@@ -1331,12 +1335,11 @@ namespace WorkshopManager
         }
 
         /// <summary>
-        /// Looks up the Required Items and Required DLC each mod declares and
-        /// reports which of them are missing from the list.
-        ///
-        /// Steam publishes this only on the item page, so it costs one request
-        /// per mod. The check therefore runs on the current selection when
-        /// there is one, and asks before working through a long list.
+        /// Looks up the requirements of the selected mods, or of the whole
+        /// list, and reports what is missing. Mods are checked on their own
+        /// when they are added and before they are installed; this button is
+        /// for an overview, and for mods that came in without a check - say,
+        /// from the installed library.
         /// </summary>
         private async void CheckRequirements(object sender, EventArgs e)
         {
@@ -1370,50 +1373,17 @@ namespace WorkshopManager
                 }
             }
 
-            int failed = 0;
+            var outcome = new RequirementCheck();
 
             if (pending.Count > 0)
             {
                 SetControlsEnabled(false);
                 cancelButton.Enabled = true;
                 cancellationTokenSource = new CancellationTokenSource();
-                var token = cancellationTokenSource.Token;
 
                 try
                 {
-                    var service = new RequirementsService();
-
-                    for (int i = 0; i < pending.Count; i++)
-                    {
-                        token.ThrowIfCancellationRequested();
-
-                        var mod = pending[i];
-                        UpdateStatus($"Checking requirements {i + 1} of {pending.Count}: {mod.Title}");
-                        progressBar.Value = (int)((i + 1) * 100.0 / pending.Count);
-
-                        try
-                        {
-                            var requirements = await service.FetchAsync(mod.ModId, token);
-                            mod.RequiredMods = requirements.RequiredMods;
-                            mod.RequiredDlc = requirements.RequiredDlc;
-                            mod.RequirementsChecked = true;
-
-                            // The row carries the requirements now, so it has
-                            // to be redrawn as each result comes in.
-                            UpdateListViewItem(mod);
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            throw;
-                        }
-                        catch (Exception ex)
-                        {
-                            failed++;
-                            logger.Warning($"Could not read requirements for {mod.ModId}: {ex.Message}");
-                        }
-
-                        if (i < pending.Count - 1) await Task.Delay(500, token);
-                    }
+                    outcome = await FetchRequirementsAsync(pending, cancellationTokenSource.Token);
                 }
                 catch (OperationCanceledException)
                 {
@@ -1432,87 +1402,267 @@ namespace WorkshopManager
                 }
             }
 
-            ReportRequirements(targets, failed);
+            await ReportRequirementsAsync(targets, outcome);
         }
 
-        private void ReportRequirements(List<WorkshopItem> targets, int failed)
+        /// <summary>The result of looking up requirements on the Workshop.</summary>
+        private class RequirementCheck
         {
-            var evaluated = targets.Where(m => m.RequirementsChecked).ToList();
-            if (evaluated.Count == 0)
+            public int Fetched { get; set; }
+            public int FromLibrary { get; set; }
+            public int Failed { get; set; }
+
+            /// <summary>Steam refused further requests; the rest were not asked for.</summary>
+            public bool Refused { get; set; }
+        }
+
+        /// <summary>
+        /// Looks up the requirements of the given mods. What the library
+        /// knows for the very same version is taken from there; everything
+        /// else costs one Workshop page request, which also brings the
+        /// gallery and the authors, so archiving needs no second request for
+        /// them. Stops asking once Steam refuses requests as too many.
+        /// Cancellation propagates.
+        /// </summary>
+        private async Task<RequirementCheck> FetchRequirementsAsync(List<WorkshopItem> pending, CancellationToken token)
+        {
+            var outcome = new RequirementCheck();
+            var toFetch = new List<WorkshopItem>();
+
+            foreach (var mod in pending)
             {
-                UpdateStatus("Ready");
-                return;
+                var entry = library.Find(mod.ModId);
+                if (entry != null && entry.RequirementsChecked && mod.TimeUpdated > 0 && entry.TimeUpdated == mod.TimeUpdated)
+                {
+                    mod.RequiredMods = new List<ModRequirement>(entry.RequiredMods);
+                    mod.RequiredDlc = new List<ModRequirement>(entry.RequiredDlc);
+                    mod.RequirementsChecked = true;
+                    if (mod.Authors.Count == 0 && entry.Authors?.Count > 0) mod.Authors = new List<ModAuthor>(entry.Authors);
+                    UpdateListViewItem(mod);
+                    outcome.FromLibrary++;
+                }
+                else
+                {
+                    toFetch.Add(mod);
+                }
             }
 
-            var known = new HashSet<string>(modItems.Select(m => m.ModId));
-            var requiredMods = new Dictionary<string, ModRequirement>();
-            var requiredDlc = new Dictionary<string, ModRequirement>();
-
-            foreach (var mod in evaluated)
+            for (int i = 0; i < toFetch.Count; i++)
             {
-                foreach (var requirement in mod.RequiredMods) requiredMods[requirement.Id] = requirement;
-                foreach (var requirement in mod.RequiredDlc) requiredDlc[requirement.Id] = requirement;
+                token.ThrowIfCancellationRequested();
+
+                var mod = toFetch[i];
+                UpdateStatus($"Checking requirements {i + 1} of {toFetch.Count}: {mod.Title}");
+                progressBar.Value = (int)((i + 1) * 100.0 / toFetch.Count);
+
+                try
+                {
+                    mod.ApplyPage(await RequirementsService.FetchWorkshopPageAsync(mod.ModId, token));
+                    outcome.Fetched++;
+
+                    // The row carries the requirements now, so it has to be
+                    // redrawn as each result comes in.
+                    UpdateListViewItem(mod);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    outcome.Refused = true;
+                    outcome.Failed += toFetch.Count - i;
+                    logger.Warning("Steam is refusing further requests for now (too many requests). " +
+                                   $"The requirements of {toFetch.Count - i} mod(s) stay unchecked; " +
+                                   "they are checked again before they are installed.");
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    outcome.Failed++;
+                    logger.Warning($"Could not read requirements for {mod.ModId}: {ex.Message}");
+                }
+
+                if (i < toFetch.Count - 1) await Task.Delay(500, token);
             }
 
-            // Refresh what the library already knows, but do not add mods that
-            // were never installed - the library is an inventory, not a wish list.
+            RememberRequirements(pending);
+            return outcome;
+        }
+
+        /// <summary>
+        /// Refreshes what the library knows, but does not add mods that were
+        /// never installed - the library is an inventory, not a wish list.
+        /// </summary>
+        private void RememberRequirements(IEnumerable<WorkshopItem> mods)
+        {
             var touched = false;
-            foreach (var mod in evaluated)
+            foreach (var mod in mods)
             {
-                if (library.Find(mod.ModId) == null) continue;
+                if (!mod.RequirementsChecked || library.Find(mod.ModId) == null) continue;
                 library.Record(mod, "");
                 touched = true;
             }
             if (touched) library.Save();
-
-            var missing = requiredMods.Values.Where(r => !known.Contains(r.Id)).ToList();
-
-            var message = $"Checked {evaluated.Count} mod(s).\n\n" +
-                $"Declared required mods: {requiredMods.Count}\n" +
-                $"Missing from your list: {missing.Count}\n" +
-                $"Required DLC: {requiredDlc.Count}";
-
-            if (failed > 0) message += $"\nCould not be read: {failed}";
-
-            if (requiredDlc.Count > 0)
-            {
-                message += "\n\nRequired DLC (must be owned on Steam):\n" +
-                    string.Join("\n", requiredDlc.Values.Take(10).Select(r => $"  - {r}"));
-            }
-
-            if (missing.Count > 0)
-            {
-                message += "\n\nMissing mods:\n" +
-                    string.Join("\n", missing.Take(15).Select(r => $"  - {r}"));
-                if (missing.Count > 15) message += $"\n  ... and {missing.Count - 15} more";
-
-                message += "\n\nAdd the missing mods to the list?";
-
-                if (ThemedMessage.Show(message, "Requirements", MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Information) == DialogResult.Yes)
-                {
-                    _ = AddMissingRequirementsAsync(missing.Select(r => r.Id).ToList());
-                }
-                return;
-            }
-
-            ThemedMessage.Show(message, "Requirements", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private async Task AddMissingRequirementsAsync(List<string> ids)
+        /// <summary>
+        /// Checks the requirements of mods just added to the list and offers
+        /// the missing ones, then does the same for whatever that added. Runs
+        /// with the controls disabled and can be cancelled; what is left
+        /// unchecked is checked before installing.
+        /// </summary>
+        private async Task CheckAddedModsAsync(List<WorkshopItem> added)
         {
+            if (added == null || added.Count == 0) return;
+
+            // Mods added while something else runs - a script's mods once
+            // their titles arrived, say - are checked before installing.
+            if (operationRunning) return;
+
+            SetControlsEnabled(false);
+            cancelButton.Enabled = true;
+            cancellationTokenSource = new CancellationTokenSource();
+
             try
             {
-                UpdateStatus($"Fetching details for {ids.Count} required mods...");
-                var items = await collectionService.GetDetailsAsync(
-                    ids, CancellationToken.None, new Progress<string>(UpdateStatus));
-                AddItemsToList(items);
+                await CheckAndOfferAsync(added, cancellationTokenSource.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                logger.Warning("Requirement check cancelled; unchecked mods are checked before they are installed");
             }
             catch (Exception ex)
             {
-                logger.Error($"Could not add the required mods: {ex.Message}");
-                UpdateStatus("Ready");
+                logger.Warning($"Could not check the requirements of the added mods: {ex.Message}");
             }
+            finally
+            {
+                SetControlsEnabled(true);
+                cancelButton.Enabled = false;
+                progressBar.Value = 0;
+                UpdateStatus("Ready");
+                ModListSelectionChanged(null, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>
+        /// Checks the given mods, offers what they need, and repeats for the
+        /// mods that adds - until nothing new comes in. Returns the outcome
+        /// of all checks together.
+        /// </summary>
+        private async Task<RequirementCheck> CheckAndOfferAsync(List<WorkshopItem> mods, CancellationToken token)
+        {
+            var total = new RequirementCheck();
+            var round = mods;
+
+            while (round.Count > 0)
+            {
+                var pending = round.Where(m => !m.RequirementsChecked).ToList();
+                if (pending.Count > 0)
+                {
+                    var outcome = await FetchRequirementsAsync(pending, token);
+                    total.Fetched += outcome.Fetched;
+                    total.FromLibrary += outcome.FromLibrary;
+                    total.Failed += outcome.Failed;
+                    total.Refused |= outcome.Refused;
+                    progressBar.Value = 0;
+                }
+
+                round = await OfferMissingRequirementsAsync(round, includeDlcOnly: false, token);
+                if (total.Refused) break;
+            }
+
+            var found = mods.Count(m => m.RequirementsChecked && (m.RequiredMods.Count > 0 || m.RequiredDlc.Count > 0));
+            logger.Info($"Requirements: {total.Fetched} looked up, {total.FromLibrary} known from the library, " +
+                        $"{total.Failed} not read; {found} of {mods.Count} mod(s) declare some");
+            return total;
+        }
+
+        /// <summary>
+        /// Shows the mods among the given ones that need mods missing from
+        /// the list, and adds the ones the user keeps checked. Returns the
+        /// mods added, empty if none.
+        /// </summary>
+        private async Task<List<WorkshopItem>> OfferMissingRequirementsAsync(
+            IEnumerable<WorkshopItem> mods, bool includeDlcOnly, CancellationToken token)
+        {
+            var inList = new HashSet<string>(modItems.Select(m => m.ModId));
+            var needs = RequirementsDialog.MissingFor(mods, inList, includeDlcOnly);
+            if (needs.Count == 0) return new List<WorkshopItem>();
+
+            IReadOnlyCollection<string> chosen;
+            using (var dialog = new RequirementsDialog(needs))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return new List<WorkshopItem>();
+                chosen = dialog.SelectedIds;
+            }
+            if (chosen.Count == 0) return new List<WorkshopItem>();
+
+            UpdateStatus($"Fetching details for {chosen.Count} required mod(s)...");
+            var items = await collectionService.GetDetailsAsync(
+                chosen.ToList(), token, new Progress<string>(UpdateStatus));
+
+            // A required mod goes where the first mod that needs it goes, so
+            // an archived collection keeps what it depends on beside it.
+            foreach (var item in items)
+            {
+                var needer = needs.FirstOrDefault(n => n.Mods.Any(r => r.Id == item.ModId)).Mod;
+                if (needer == null) continue;
+
+                item.CollectionTitle = needer.CollectionTitle;
+                item.Collection = needer.Collection;
+                item.LinkedCollectionTitle = needer.LinkedCollectionTitle;
+                item.LinkedCollection = needer.LinkedCollection;
+            }
+
+            return AddItemsToList(items);
+        }
+
+        private async Task ReportRequirementsAsync(List<WorkshopItem> targets, RequirementCheck outcome)
+        {
+            var evaluated = targets.Where(m => m.RequirementsChecked).ToList();
+            if (evaluated.Count == 0)
+            {
+                if (outcome.Failed > 0)
+                {
+                    ThemedMessage.Show(
+                        "The requirements could not be read" +
+                        (outcome.Refused ? ": Steam is refusing requests for now. Try again later." : ". See the Log tab."),
+                        "Requirements", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                UpdateStatus("Ready");
+                return;
+            }
+
+            var added = await OfferMissingRequirementsAsync(evaluated, includeDlcOnly: true, CancellationToken.None);
+            if (added.Count > 0)
+            {
+                await CheckAddedModsAsync(added);
+                return;
+            }
+
+            var inList = new HashSet<string>(modItems.Select(m => m.ModId));
+            if (RequirementsDialog.MissingFor(evaluated, inList, includeDlcOnly: true).Count > 0)
+            {
+                // The dialog has shown it all, and the user chose
+                return;
+            }
+
+            var declaring = evaluated.Count(m => m.RequiredMods.Count > 0 || m.RequiredDlc.Count > 0);
+            var message = $"Checked {evaluated.Count} mod(s): " +
+                (declaring == 0
+                    ? "none of them declares a requirement."
+                    : $"{declaring} declare requirements, and everything they need is in your list.");
+
+            if (outcome.Failed > 0)
+            {
+                message += $"\n\nCould not be read: {outcome.Failed}" +
+                           (outcome.Refused ? " (Steam is refusing requests for now)" : "");
+            }
+
+            message += "\n\n" + RequirementsDialog.ScopeNote;
+            ThemedMessage.Show(message, "Requirements", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void LoadScriptFile(object sender, EventArgs e)
@@ -1537,16 +1687,23 @@ namespace WorkshopManager
                 }
 
                 settings.LastScriptFile = dialog.FileName;
-                AddItemsToList(items);
+                var added = AddItemsToList(items);
 
-                // Enrich the ids from the script with titles/sizes in the background
-                _ = EnrichScriptItemsAsync(items);
+                // Enrich the ids from the script with titles/sizes, then check
+                // their requirements - in that order, so the check can name them
+                _ = EnrichThenCheckAsync(items, added);
             }
             catch (Exception ex)
             {
                 ThemedMessage.Show($"Could not read script file: {ex.Message}",
                     "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private async Task EnrichThenCheckAsync(List<WorkshopItem> scriptItems, List<WorkshopItem> added)
+        {
+            await EnrichScriptItemsAsync(scriptItems);
+            await CheckAddedModsAsync(added);
         }
 
         private async Task EnrichScriptItemsAsync(List<WorkshopItem> scriptItems)
@@ -1579,15 +1736,16 @@ namespace WorkshopManager
             }
         }
 
-        private void AddItemsToList(IEnumerable<WorkshopItem> items)
+        /// <summary>Adds mods to the list and returns those that were not in it yet.</summary>
+        private List<WorkshopItem> AddItemsToList(IEnumerable<WorkshopItem> items)
         {
             if (InvokeRequired)
             {
-                Invoke(new Action<IEnumerable<WorkshopItem>>(AddItemsToList), items);
-                return;
+                return (List<WorkshopItem>)Invoke(new Func<IEnumerable<WorkshopItem>, List<WorkshopItem>>(AddItemsToList), items);
             }
 
             int added = 0, duplicates = 0;
+            var newItems = new List<WorkshopItem>();
             var existingIds = new HashSet<string>(modItems.Select(m => m.ModId));
 
             foreach (var item in items)
@@ -1599,6 +1757,7 @@ namespace WorkshopManager
                 }
 
                 modItems.Add(item);
+                newItems.Add(item);
                 added++;
             }
 
@@ -1613,6 +1772,8 @@ namespace WorkshopManager
             {
                 tabControl.SelectedTab = installTab;
             }
+
+            return newItems;
         }
 
         /// <summary>
@@ -2128,6 +2289,16 @@ namespace WorkshopManager
                     MaxRetries = settings.MaxRetries
                 };
 
+                // Requirements first, so missing mods can still join this run.
+                // Mods added with a check have one already; this catches
+                // those that came in without, or whose check was cancelled.
+                var notChecked = modItems.Where(m => !m.RequirementsChecked && m.Status != WorkshopItemStatus.Removed).ToList();
+                if (notChecked.Count > 0)
+                {
+                    await CheckAndOfferAsync(notChecked, cancellationTokenSource.Token);
+                    ModListSelectionChanged(null, EventArgs.Empty);
+                }
+
                 var installationService = new InstallationService(
                     logger, settings.SteamCmdPath, targetDirBox.Text, CurrentLayout);
 
@@ -2137,14 +2308,25 @@ namespace WorkshopManager
 
                 ArchiveInstalledMods();
 
-                var icon = result.Failed == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning;
-                ThemedMessage.Show(
+                var icon = result.Failed == 0 && result.GalleryModsIncomplete == 0
+                    ? MessageBoxIcon.Information
+                    : MessageBoxIcon.Warning;
+                var message =
                     $"{(mode == AppMode.Archive ? "Archiving" : "Installation")} finished.\n\n" +
                     $"{(mode == AppMode.Archive ? "Archived" : "Installed")}: {result.Installed}\n" +
                     $"Skipped (already installed): {result.Skipped}\nFailed: {result.Failed}" +
-                    (result.Failed > 0 ? "\n\nSee the Log tab for details. Failed items may require a Steam login." : ""),
-                    mode == AppMode.Archive ? "Archiving finished" : "Installation finished",
-                    MessageBoxButtons.OK, icon);
+                    (result.Failed > 0 ? "\n\nSee the Log tab for details. Failed items may require a Steam login." : "");
+                var title = mode == AppMode.Archive ? "Archiving finished" : "Installation finished";
+
+                if (result.GalleryModsIncomplete == 0)
+                {
+                    ThemedMessage.Show(message, title, MessageBoxButtons.OK, icon);
+                }
+                else if (ThemedMessage.Show(message + "\n\n" + GalleryIncompleteText(result) + "\n\nTry again now?",
+                    title, MessageBoxButtons.YesNo, icon) == DialogResult.Yes)
+                {
+                    await RetryMissingGalleryAsync(cancellationTokenSource.Token);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -2167,6 +2349,45 @@ namespace WorkshopManager
                 progressBar.Value = 0;
                 UpdateStatus("Ready");
                 RefreshInstalledStatus();
+            }
+        }
+
+        /// <summary>What the gallery lacks after a run, and how it gets completed.</summary>
+        private static string GalleryIncompleteText(InstallationResult result)
+        {
+            var images = result.GalleryImagesMissing;
+            var text = images > 0
+                ? $"Gallery: {images} image{(images == 1 ? "" : "s")} of {result.GalleryModsIncomplete} mod(s) could not be saved"
+                : $"Gallery: the Workshop page of {result.GalleryModsIncomplete} mod(s) could not be read";
+
+            return text + (result.SteamRefused ? " - Steam is limiting requests for now. " : ". ") +
+                   "This is noted in each mod's info file, and pressing \"Archive Mods\" again " +
+                   "later fetches only what is missing.";
+        }
+
+        /// <summary>
+        /// Fetches the gallery images still missing from the installed mods
+        /// of the list - only those, without installing anything again.
+        /// </summary>
+        private async Task RetryMissingGalleryAsync(CancellationToken token)
+        {
+            var installed = modItems.Where(m => m.Status is WorkshopItemStatus.Installed
+                or WorkshopItemStatus.Skipped or WorkshopItemStatus.UpdateAvailable).ToList();
+            if (installed.Count == 0) return;
+
+            UpdateStatus("Fetching the missing gallery images...");
+            var service = new InstallationService(logger, settings.SteamCmdPath, targetDirBox.Text, CurrentLayout);
+            var result = await service.CompleteInstalledAsync(installed, token);
+
+            if (result.GalleryModsIncomplete == 0)
+            {
+                ThemedMessage.Show("All gallery images are saved now.", "Gallery complete",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                ThemedMessage.Show("Still incomplete.\n\n" + GalleryIncompleteText(result), "Gallery incomplete",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -2230,6 +2451,9 @@ namespace WorkshopManager
             UpdateStatus(progress.CurrentOperation);
         }
 
+        /// <summary>True while an installation or a check holds the controls.</summary>
+        private bool operationRunning;
+
         private void SetControlsEnabled(bool enabled)
         {
             if (InvokeRequired)
@@ -2238,6 +2462,7 @@ namespace WorkshopManager
                 return;
             }
 
+            operationRunning = !enabled;
             targetDirBox.Enabled = enabled;
             installModeButton.Enabled = enabled;
             archiveModeButton.Enabled = enabled;
