@@ -1,6 +1,8 @@
 # Open work
 
-Last reviewed 2026-08-20, after the 1.3.0 release.
+Last reviewed 2026-12-03, during the 1.3.1 betas. Beta work lives on the
+`beta` branch (created at 1.3.1-beta.6); the plan is that beta.7 or beta.8
+becomes 1.4.0.
 
 ## Code signing (SignPath Foundation)
 
@@ -34,21 +36,58 @@ and what follows approval.
   FTP/SFTP covers nearly every host with one implementation, provider APIs only
   buy stopping the server and editing config, and the work that actually scales
   is the per-game mod layout.
-- **Reuse requirements already known.** Checking requirements costs about a
-  second per mod because Steam only publishes them on each mod's own page. The
-  library stores `RequirementsChecked` per mod and `MainForm.cs:1001` skips
-  anything already marked - but a mod added fresh from a collection does not
-  appear to inherit that flag from the library, so known results are fetched
-  again. Worth verifying and, if it holds, merging library data on add.
+- **More in the info file, not done yet** (checked 2026-12-03 for #1):
+  - *Statistics* - subscribers, favourites, views - come free with the
+    details request, but are only meaningful with the date they were read,
+    and GSUser43 asked for the download date to stay out of the file. A
+    decision, not a technical question.
+  - *Change notes* - a page of their own per mod, so one more request each.
+    Valuable for an archive; worth it only as an option.
+  - *The game's name* - needs the store API, one request per game, not per mod.
+- **Translation catalog.** The cross-repo rule asks for every text a person
+  reads to go through a catalog, German as the first translation, checked in
+  CI. The Workshop Manager has none yet; all texts are inline English.
 - **Extract the BBCode parser** as a standalone library. Evaluated earlier, not
   decided. It is self-contained (`BBCode/`), one tree with three emitters.
 - **Ko-fi or similar.** Raised once, never pursued.
 - **More green.** The accent colour is used sparingly; carry it further. Belongs
   in a session of its own.
 
+## To research
+
+- **Mods with the same title** (#1, 29 November). Expected to be impossible
+  to mix up: with folders named by title, a second mod whose title is taken
+  gets `Title [id]` (`NewFolderName` in `InstallationService.cs`), and the
+  naming does not depend on the operating system. GSUser43 had no example;
+  Vijabei wants to look into it. To confirm: archive two mods with the same
+  title from one collection on Windows and check both folders.
+
 ## Not yet tested
 
 The install path is now covered end to end (see below). Still unexercised:
+
+- **1.3.1-beta.7 (#1, 29 November)**, built on Linux only. The service side
+  is harness-covered against live Steam (see Verified, 2026-12-03). Not seen
+  on Windows, because it is UI:
+  - *Requirements checked on add*: add a collection, a single mod, a script
+    and subscriptions from the browser; the check runs with the controls
+    locked and can be cancelled. Then *Install/Archive Mods* with mods that
+    were never checked (loaded library): they are checked first.
+  - *The requirements dialog*: mod on the left, "requires", the missing
+    mods as checkboxes on the right; a mod required by two others moves its
+    boxes together; DLC shown but not checkable; All/None; the note on what
+    can be found. Added mods are checked in turn, and in archive mode land in
+    the collection folder of the mod that needs them. Long lists scroll; large
+    text sizes.
+  - *Check requirements* button: with nothing missing, the message carries
+    the note; with only DLC missing, the dialog shows it with *Close*.
+  - *Detail pane*: the new texts for "not checked yet" and "none linked".
+  - *End of an archive run with missing gallery images*: the message names
+    them, *Yes* fetches only those, the second message says complete or
+    still incomplete.
+  - *Settings*: the reworded gallery hint fits its row at every text size.
+  - Not tried at all: what Steam does when a whole large collection is
+    checked on add - one page request per mod, half a second apart.
 
 - **Follow-ups from #1 (18 November), built on Linux only, none of it seen
   on Windows yet:**
@@ -155,6 +194,39 @@ The install path is now covered end to end (see below). Still unexercised:
 
 What has actually been exercised, so a later session does not repeat it or
 assume more than was shown.
+
+## Gallery record, kept galleries and the extended info file (2026-12-03)
+
+A throwaway harness on Linux ran the real `InstallationService`,
+`GalleryService` and `RequirementsService` against live Steam: the details
+API, the Workshop pages of 2023507013 (Vanilla Expanded Framework) and
+884461846 (Solar's GDCW P226, four gallery images), and the images
+themselves. A fabricated SteamCMD download folder stood in for SteamCMD.
+All 46 checks passed:
+
+- One page read gives the requirements (VEF requires Harmony 2009463077),
+  the gallery (4 for P226) and the authors (8 for VEF, with profile links).
+- A fresh archive install saves the gallery and writes the record, the
+  author id, profile and *Created by* lines, content manifest, file size,
+  collection page, store page and writer version; no installation date with
+  Workshop dates. Folder dated by the Workshop, images by their upload.
+- One image deleted and recorded as missing: a retry downloaded exactly that
+  one, without reading the page; the info file and both folders kept their
+  dates, the other images were untouched.
+- An update replaced the mod's files, kept all gallery files including one
+  no longer on the page, downloaded no image again, removed the previous
+  version and restored every image's upload date after re-stamping.
+- A folder in the 1.3.1-beta layout (numbered files, no record) was taken
+  over by position: three files adopted, only the fourth downloaded, no
+  duplicates; the requirements read with the page went into the old info
+  file, the description stayed as it was.
+- An install-mode info file with `Requirements Checked: no` got the
+  requirement with its link; reading it back gives the name without the link.
+- With Steam's block simulated, all four images were recorded as missing and
+  the run counted them; a later retry completed the gallery.
+
+Not covered: `CarryOver` when a move fails (the previous version is then
+kept and a warning logged), and anything in `MainForm` or the dialogs.
 
 ## Updating (2026-08-20)
 
