@@ -1025,6 +1025,12 @@ namespace WorkshopManager
                 var environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
                 await webView.EnsureCoreWebView2Async(environment);
 
+                // The browser's own link preview at the bottom left is a
+                // window of its own and stayed on screen over other tabs
+                // after switching away from the browser. The address bar
+                // already shows where a page is.
+                webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+
                 webViewReady = true;
                 webView.SourceChanged += (s, e) => OnBrowserNavigated();
                 webView.NavigationCompleted += (s, e) => OnBrowserNavigated();
