@@ -69,6 +69,15 @@ namespace WorkshopManager
         /// </summary>
         public string LargeRequirementCheck { get; set; } = "Ask";
 
+        /// <summary>Mods checked per step, "in steps" (5 to 20).</summary>
+        public int RequirementStepSize { get; set; } = 15;
+
+        /// <summary>
+        /// Minutes of pause between two steps (1 to 30). An estimate: Steam's
+        /// limit could not be measured exactly, so it is left adjustable.
+        /// </summary>
+        public int RequirementStepPauseMinutes { get; set; } = 5;
+
         /// <summary>Version the user chose to skip; empty = none.</summary>
         public string SkippedUpdateVersion { get; set; } = "";
 

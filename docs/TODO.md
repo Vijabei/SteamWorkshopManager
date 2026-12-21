@@ -125,6 +125,11 @@ does, read but not yet changed:
 
 The install path is now covered end to end (see below). Still unexercised:
 
+- **Since beta.8, on `beta`**: Settings → Downloading in two sections
+  (SteamCMD downloads / Workshop pages), with *Mods per step* and *Pause
+  (minutes)* for checking in steps. Not seen on Windows: the taller dialog
+  (720) at every text size, the two spinners, and a check in steps using
+  values other than 15 and 5.
 - **1.3.1-beta.8**, released 2026-12-21, built on Linux only. Layout recognition covered offline
   against 43 saved real pages (see Verified); the pacer has been run against
   live Steam only as far as noted there. Not seen on Windows: the status line

@@ -25,12 +25,6 @@ namespace WorkshopManager
     /// </summary>
     public class LargeCheckDialog : Form
     {
-        /// <summary>Pages read before the app pauses, in steps.</summary>
-        public const int StepSize = 15;
-
-        /// <summary>The pause between two steps.</summary>
-        public static readonly TimeSpan StepPause = TimeSpan.FromMinutes(5);
-
         /// <summary>More pages than this ask first.</summary>
         public const int Threshold = 20;
 
@@ -41,7 +35,10 @@ namespace WorkshopManager
 
         private readonly CheckBox rememberBox;
 
-        public LargeCheckDialog(int pages)
+        /// <param name="pages">Workshop pages the check needs.</param>
+        /// <param name="stepSize">Mods per step, from the settings.</param>
+        /// <param name="pauseMinutes">Pause between steps, from the settings.</param>
+        public LargeCheckDialog(int pages, int stepSize, int pauseMinutes)
         {
             // Written for 96 DPI and scaled on ResumeLayout, as in MainForm
             SuspendLayout();
@@ -56,8 +53,8 @@ namespace WorkshopManager
             ShowInTaskbar = false;
             ClientSize = new Size(600, 330);
 
-            var steps = (pages + StepSize - 1) / StepSize;
-            var stepMinutes = (steps - 1) * (int)StepPause.TotalMinutes;
+            var steps = (pages + stepSize - 1) / stepSize;
+            var stepMinutes = (steps - 1) * pauseMinutes;
 
             var layout = new TableLayoutPanel
             {
@@ -83,8 +80,8 @@ namespace WorkshopManager
             {
                 Text = "All at once: one page after another. When Steam refuses, the app waits and " +
                        "continues - after the first 20 pages, about 20 more per quarter of an hour.\n\n" +
-                       $"In steps of {StepSize}: a pause of {(int)StepPause.TotalMinutes} minutes after every " +
-                       $"{StepSize} mods, to stay under the limit - about {stepMinutes} minutes of pauses " +
+                       $"In steps of {stepSize}: a pause of {pauseMinutes} minute{(pauseMinutes == 1 ? "" : "s")} after every " +
+                       $"{stepSize} mods, to stay under the limit - about {stepMinutes} minutes of pauses " +
                        $"for these {pages} mods.\n\n" +
                        "Not now: the mods stay unchecked and are checked before they are installed. " +
                        "Cancel stops a running check at any time.",
@@ -121,7 +118,7 @@ namespace WorkshopManager
             }
 
             var notNow = Make("Not now", LargeCheckPace.NotNow);
-            var inSteps = Make($"In steps of {StepSize}", LargeCheckPace.InSteps);
+            var inSteps = Make($"In steps of {stepSize}", LargeCheckPace.InSteps);
             var allAtOnce = Make("All at once", LargeCheckPace.AllAtOnce);
 
             buttons.Controls.Add(notNow);

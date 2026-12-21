@@ -26,6 +26,8 @@ namespace WorkshopManager
         private readonly ComboBox textSizeCombo;
         private readonly ComboBox channelCombo;
         private readonly ComboBox largeCheckCombo;
+        private readonly NumericUpDown stepSize;
+        private readonly NumericUpDown stepPause;
 
         /// <summary>Settings values of the large check choice, in the order of the drop-down.</summary>
         private static readonly string[] LargeCheckValues = { "Ask", "AllAtOnce", "InSteps" };
@@ -66,7 +68,7 @@ namespace WorkshopManager
             // Tall enough for the longest pages, Downloading and the archive
             // options. One long scrolling page was cut off at the bottom on
             // smaller screens.
-            ClientSize = new Size(700, 660);
+            ClientSize = new Size(700, 720);
 
             // One tab per topic; each page is a table of rows
             var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
@@ -223,12 +225,25 @@ namespace WorkshopManager
                 "20 pages in a row, then refuses for a while - the built-in browser too.");
 
             AddRow();
-            largeCheckCombo = Choice("Ask each time", "All at once", "In steps of 15");
+            largeCheckCombo = Choice("Ask each time", "All at once", "In steps");
             var largeCheck = Array.IndexOf(LargeCheckValues, settings.LargeRequirementCheck ?? "Ask");
             largeCheckCombo.SelectedIndex = largeCheck >= 0 ? largeCheck : 0;
             layout.Controls.Add(FieldLabel("More than 20 mods:"), 0, row);
             layout.Controls.Add(largeCheckCombo, 1, row);
-            layout.Controls.Add(Hint("\"In steps\": 15 mods,\nthen 5 minutes pause"), 2, row);
+            row++;
+
+            AddRow();
+            stepSize = Spinner(5, 20, settings.RequirementStepSize);
+            layout.Controls.Add(FieldLabel("Mods per step:"), 0, row);
+            layout.Controls.Add(stepSize, 1, row);
+            layout.Controls.Add(Hint("At most 20; Steam\nrefuses above that"), 2, row);
+            row++;
+
+            AddRow();
+            stepPause = Spinner(1, 30, settings.RequirementStepPauseMinutes);
+            layout.Controls.Add(FieldLabel("Pause (minutes):"), 0, row);
+            layout.Controls.Add(stepPause, 1, row);
+            layout.Controls.Add(Hint("Between two steps;\nan estimate - adjust it"), 2, row);
             row++;
 
             // --- Archive mode ---------------------------------------------
@@ -603,6 +618,8 @@ namespace WorkshopManager
             settings.CleanupAfterInstall = cleanupBox.Checked;
             settings.SkipInstalledMods = skipInstalledBox.Checked;
             if (largeCheckCombo.SelectedIndex >= 0) settings.LargeRequirementCheck = LargeCheckValues[largeCheckCombo.SelectedIndex];
+            settings.RequirementStepSize = (int)stepSize.Value;
+            settings.RequirementStepPauseMinutes = (int)stepPause.Value;
             settings.CheckForUpdates = checkUpdatesBox.Checked;
             settings.ArchiveDirectory = archiveFolderBox.Text.Trim();
             settings.Archive = new ArchiveOptions

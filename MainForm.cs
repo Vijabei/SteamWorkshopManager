@@ -1493,7 +1493,7 @@ namespace WorkshopManager
                 }
                 logger.Info($"Checking the requirements of {toFetch.Count} mods " +
                             (pace == LargeCheckPace.InSteps
-                                ? $"in steps of {LargeCheckDialog.StepSize}"
+                                ? $"in steps of {StepSize}, {StepPause.TotalMinutes:0} minutes apart"
                                 : "all at once, waiting out refusals"));
             }
 
@@ -1505,12 +1505,12 @@ namespace WorkshopManager
                 token.ThrowIfCancellationRequested();
 
                 // In steps: a pause before every step but the first
-                if (pace == LargeCheckPace.InSteps && i > 0 && i % LargeCheckDialog.StepSize == 0)
+                if (pace == LargeCheckPace.InSteps && i > 0 && i % StepSize == 0)
                 {
-                    var until = DateTime.Now + LargeCheckDialog.StepPause;
+                    var until = DateTime.Now + StepPause;
                     UpdateStatus($"Checked {i} of {toFetch.Count} - pausing until {until:HH:mm} to stay under " +
                                  "Steam's limit. Cancel stops.");
-                    await Task.Delay(LargeCheckDialog.StepPause, token);
+                    await Task.Delay(StepPause, token);
                 }
 
                 var mod = toFetch[i];
@@ -1615,13 +1615,19 @@ namespace WorkshopManager
             }
         }
 
+        /// <summary>Mods per step when checking in steps, from the settings.</summary>
+        private int StepSize => Math.Clamp(settings.RequirementStepSize, 5, 20);
+
+        /// <summary>Pause between two steps, from the settings.</summary>
+        private TimeSpan StepPause => TimeSpan.FromMinutes(Math.Clamp(settings.RequirementStepPauseMinutes, 1, 30));
+
         /// <summary>
         /// Asks how to check more than 20 mods, and keeps the answer when the
         /// user wants it kept.
         /// </summary>
         private LargeCheckPace AskLargeCheckPace(int pages)
         {
-            using var dialog = new LargeCheckDialog(pages);
+            using var dialog = new LargeCheckDialog(pages, StepSize, (int)StepPause.TotalMinutes);
             dialog.ShowDialog(this);
 
             if (dialog.Remember && dialog.Choice != LargeCheckPace.NotNow)
