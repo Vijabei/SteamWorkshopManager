@@ -106,9 +106,11 @@ does, read but not yet changed:
   Library" in its Required items block, and neither that page nor the
   library's own (3171167894, updated 2026-12-16) contains "Mangled". Most
   likely the required item's title carried that notice when those mods were
-  checked, and the library kept the name of that day. Requirement names are
-  stored as they were at the check and only refreshed by a new check -
-  worth a thought together with the library.
+  checked, and the library kept the name of that day. Confirmed the same
+  evening: a fresh archive run wrote the old name again, because the check
+  reuses the library's requirements for an unchanged mod. Since beta.8 the
+  names are refreshed through the Web API. Still open: a mod checked from the
+  library gets no "Created By" lines when the library has no authors for it.
 
 ## To research
 

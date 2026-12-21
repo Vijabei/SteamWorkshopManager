@@ -1473,6 +1473,11 @@ namespace WorkshopManager
                 }
             }
 
+            if (outcome.FromLibrary > 0)
+            {
+                await RefreshRequirementNamesAsync(pending.Where(m => !toFetch.Contains(m)).ToList(), token);
+            }
+
             // Steam answers about 20 pages in a row, then refuses for a while
             var pace = LargeCheckPace.AllAtOnce;
             if (toFetch.Count > LargeCheckDialog.Threshold)
@@ -1564,6 +1569,50 @@ namespace WorkshopManager
 
             RememberRequirements(pending);
             return outcome;
+        }
+
+        /// <summary>
+        /// Brings the names of required mods taken from the library up to
+        /// date. What a mod requires changes only with the mod, but the
+        /// required mods get renamed on their own: the library kept "that DAMN
+        /// Library - Mangled animated parts are a base game issue." long after
+        /// the library itself had dropped the notice. One Web API request for
+        /// all of them, which Steam does not limit like pages. A failure keeps
+        /// the stored names.
+        /// </summary>
+        private async Task RefreshRequirementNamesAsync(List<WorkshopItem> mods, CancellationToken token)
+        {
+            var ids = mods.SelectMany(m => m.RequiredMods).Select(r => r.Id).Distinct().ToList();
+            if (ids.Count == 0) return;
+
+            try
+            {
+                var titles = (await collectionService.GetDetailsAsync(ids, token))
+                    .Where(d => d.TimeUpdated > 0 && !string.IsNullOrWhiteSpace(d.Title))
+                    .ToDictionary(d => d.ModId, d => d.Title);
+
+                foreach (var mod in mods)
+                {
+                    var renamed = false;
+                    foreach (var requirement in mod.RequiredMods)
+                    {
+                        if (titles.TryGetValue(requirement.Id, out var title) && title != requirement.Name)
+                        {
+                            requirement.Name = title;
+                            renamed = true;
+                        }
+                    }
+                    if (renamed) UpdateListViewItem(mod);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"Could not refresh the names of required mods: {ex.Message}");
+            }
         }
 
         /// <summary>
