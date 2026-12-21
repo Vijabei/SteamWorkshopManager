@@ -25,6 +25,10 @@ namespace WorkshopManager
         private readonly ComboBox themeCombo;
         private readonly ComboBox textSizeCombo;
         private readonly ComboBox channelCombo;
+        private readonly ComboBox largeCheckCombo;
+
+        /// <summary>Settings values of the large check choice, in the order of the drop-down.</summary>
+        private static readonly string[] LargeCheckValues = { "Ask", "AllAtOnce", "InSteps" };
         private readonly NumericUpDown batchSize;
         private readonly NumericUpDown retries;
         private readonly CheckBox cleanupBox;
@@ -185,6 +189,22 @@ namespace WorkshopManager
             };
             layout.Controls.Add(skipInstalledBox, 1, row);
             layout.SetColumnSpan(skipInstalledBox, 2);
+            row++;
+
+            // Steam answers about 20 Workshop pages, then refuses for a while
+            AddRow();
+            largeCheckCombo = Choice("Ask each time", "All at once", "In steps of 15");
+            var largeCheck = Array.IndexOf(LargeCheckValues, settings.LargeRequirementCheck ?? "Ask");
+            largeCheckCombo.SelectedIndex = largeCheck >= 0 ? largeCheck : 0;
+            layout.Controls.Add(FieldLabel("Checking > 20 mods:"), 0, row);
+            layout.Controls.Add(largeCheckCombo, 1, row);
+            row++;
+
+            AddRow(40);
+            var largeCheckHint = Hint("Steam answers about 20 Workshop pages in a row, then refuses for a while. " +
+                                      "\"In steps\" pauses 5 minutes after every 15 mods.");
+            layout.Controls.Add(largeCheckHint, 1, row);
+            layout.SetColumnSpan(largeCheckHint, 2);
             row++;
 
             // --- Archive mode ---------------------------------------------
@@ -558,6 +578,7 @@ namespace WorkshopManager
             settings.MaxRetries = (int)retries.Value;
             settings.CleanupAfterInstall = cleanupBox.Checked;
             settings.SkipInstalledMods = skipInstalledBox.Checked;
+            if (largeCheckCombo.SelectedIndex >= 0) settings.LargeRequirementCheck = LargeCheckValues[largeCheckCombo.SelectedIndex];
             settings.CheckForUpdates = checkUpdatesBox.Checked;
             settings.ArchiveDirectory = archiveFolderBox.Text.Trim();
             settings.Archive = new ArchiveOptions

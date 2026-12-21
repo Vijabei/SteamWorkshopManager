@@ -61,6 +61,14 @@ namespace WorkshopManager
         /// </summary>
         public string UpdateChannel { get; set; } = "Stable";
 
+        /// <summary>
+        /// How a requirement check of more than 20 Workshop pages goes:
+        /// "Ask" each time, "AllAtOnce" (waiting out every refusal by Steam)
+        /// or "InSteps" (15 pages, then a pause). Steam answers about 20
+        /// pages in a row and then refuses for a while.
+        /// </summary>
+        public string LargeRequirementCheck { get; set; } = "Ask";
+
         /// <summary>Version the user chose to skip; empty = none.</summary>
         public string SkippedUpdateVersion { get; set; } = "";
 

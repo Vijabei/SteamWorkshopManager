@@ -1376,23 +1376,8 @@ namespace WorkshopManager
                 return;
             }
 
+            // More than 20 pages ask how to go about it, in FetchRequirementsAsync
             var pending = targets.Where(m => !m.RequirementsChecked).ToList();
-
-            // Roughly a second per mod: one page request plus the delay we
-            // keep between them to stay friendly to Steam.
-            if (pending.Count > 20)
-            {
-                var minutes = Math.Max(1, (int)Math.Round(pending.Count * 0.9 / 60.0));
-                if (ThemedMessage.Show(
-                    "Steam publishes requirements only on each mod's own page, so this needs " +
-                    $"{pending.Count} requests and takes about {minutes} minute(s).\n\n" +
-                    "Tip: select a few mods first to check only those.\n\nStart now?",
-                    "Check requirements", MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question) != DialogResult.Yes)
-                {
-                    return;
-                }
-            }
 
             var outcome = new RequirementCheck();
 
@@ -1435,6 +1420,9 @@ namespace WorkshopManager
 
             /// <summary>Steam refused further requests; the rest were not asked for.</summary>
             public bool Refused { get; set; }
+
+            /// <summary>Mods left for later because the user chose "Not now".</summary>
+            public int Postponed { get; set; }
 
             /// <summary>
             /// Pages came back in a layout this version cannot read, so many
@@ -1485,12 +1473,40 @@ namespace WorkshopManager
                 }
             }
 
+            // Steam answers about 20 pages in a row, then refuses for a while
+            var pace = LargeCheckPace.AllAtOnce;
+            if (toFetch.Count > LargeCheckDialog.Threshold)
+            {
+                pace = LargeCheckDialog.Remembered(settings.LargeRequirementCheck) ?? AskLargeCheckPace(toFetch.Count);
+                if (pace == LargeCheckPace.NotNow)
+                {
+                    outcome.Postponed = toFetch.Count;
+                    logger.Info($"Requirement check of {toFetch.Count} mods left for later; " +
+                                "they are checked before they are installed");
+                    RememberRequirements(pending);
+                    return outcome;
+                }
+                logger.Info($"Checking the requirements of {toFetch.Count} mods " +
+                            (pace == LargeCheckPace.InSteps
+                                ? $"in steps of {LargeCheckDialog.StepSize}"
+                                : "all at once, waiting out refusals"));
+            }
+
             var unrecognisedInRow = 0;
             var anyRead = false;
 
             for (int i = 0; i < toFetch.Count; i++)
             {
                 token.ThrowIfCancellationRequested();
+
+                // In steps: a pause before every step but the first
+                if (pace == LargeCheckPace.InSteps && i > 0 && i % LargeCheckDialog.StepSize == 0)
+                {
+                    var until = DateTime.Now + LargeCheckDialog.StepPause;
+                    UpdateStatus($"Checked {i} of {toFetch.Count} - pausing until {until:HH:mm} to stay under " +
+                                 "Steam's limit. Cancel stops.");
+                    await Task.Delay(LargeCheckDialog.StepPause, token);
+                }
 
                 var mod = toFetch[i];
                 UpdateStatus($"Checking requirements {i + 1} of {toFetch.Count}: {mod.Title}");
@@ -1548,6 +1564,24 @@ namespace WorkshopManager
 
             RememberRequirements(pending);
             return outcome;
+        }
+
+        /// <summary>
+        /// Asks how to check more than 20 mods, and keeps the answer when the
+        /// user wants it kept.
+        /// </summary>
+        private LargeCheckPace AskLargeCheckPace(int pages)
+        {
+            using var dialog = new LargeCheckDialog(pages);
+            dialog.ShowDialog(this);
+
+            if (dialog.Remember && dialog.Choice != LargeCheckPace.NotNow)
+            {
+                settings.LargeRequirementCheck = LargeCheckDialog.ToSetting(dialog.Choice);
+                settings.Save();
+            }
+
+            return dialog.Choice;
         }
 
         /// <summary>

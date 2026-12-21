@@ -74,6 +74,37 @@ and what follows approval.
   scheduled workflows from the default branch only, so
   `.github/workflows/workshop-canary.yml` begins with the merge of 1.4.0.
 
+## "Load installed library" and the install run (found 2026-12-21, to look at closely)
+
+Vijabei loaded the library with the install folder set to
+`B:\SteamLibrary\steamapps\workshop\content\252490` (Steam's own Workshop
+folder of another game) and got Project Zomboid mods (108600). What the code
+does, read but not yet changed:
+
+- **"Load installed library" is not "what is in this folder".** It lists
+  the app's library - every mod ever installed with the app, any game, any
+  folder - plus the info files found in the current folder. A run then
+  installs all of them into the current folder. The name promises less than
+  it does.
+- **Install mode has no guard against a game's or Steam's own folder.** The
+  warning about game folders only covers archiving; installing into
+  `steamapps\workshop\content\<other app>` goes ahead.
+- **The two install folders.** The main window and Settings → Downloading
+  show the same value (the window writes it to the settings before the
+  dialog opens and reads it back after). Per-game folders (#9) do not exist
+  in the dialog yet, so one folder serves every game in the list.
+- **No progress per mod while downloading.** A whole batch (default 30) is
+  set to "Downloading" before SteamCMD starts, and the bar moves only when a
+  mod is installed. SteamCMD reports "Success. Downloaded item <id>" per
+  mod; the app only logs it.
+- **Bug: rows stay "Downloading" after Cancel.** Cancel ends SteamCMD, but
+  nobody resets the rows, and `RefreshInstalledStatus` skips rows that say
+  "Downloading" - so they stay so until the list is reloaded.
+- **Requires column of the Project Zomboid mods**: "that DAMN Library -
+  Mangled animated parts are a base game issue." - either the real title of
+  the required item or text the parser took in by mistake. To check on one
+  of those pages once Steam answers again.
+
 ## To research
 
 - **Mods with the same title** (#1, 29 November). Expected to be impossible
