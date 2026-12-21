@@ -2548,6 +2548,10 @@ namespace WorkshopManager
                 cancelButton.Enabled = false;
                 progressBar.Value = 0;
                 UpdateStatus("Ready");
+
+                // A stopped run leaves no row "Downloading"; the refresh below
+                // then shows what is on disk.
+                InstallationService.ResetUnfinished(modItems);
                 RefreshInstalledStatus();
             }
         }

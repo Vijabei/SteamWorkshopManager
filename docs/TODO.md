@@ -111,9 +111,14 @@ does, read but not yet changed:
   set to "Downloading" before SteamCMD starts, and the bar moves only when a
   mod is installed. SteamCMD reports "Success. Downloaded item <id>" per
   mod; the app only logs it.
-- **Bug: rows stay "Downloading" after Cancel.** Cancel ends SteamCMD, but
-  nobody resets the rows, and `RefreshInstalledStatus` skips rows that say
-  "Downloading" - so they stay so until the list is reloaded.
+- **Bug: rows stay "Downloading" after Cancel - fixed on `beta` after
+  beta.10.** Cancel ended SteamCMD, but nobody reset the rows, and
+  `RefreshInstalledStatus` skips rows that say "Downloading". Now
+  `InstallModsAsync` puts them back to "Pending" when a run is cancelled or
+  fails, and the window does the same before its refresh. Harness: a run
+  against a fake SteamCMD that waits, cancelled after 3 s - all three rows
+  went Downloading, then Pending, and the list was told each time. Not
+  seen on Windows.
 - **Requires column of the Project Zomboid mods** showed "that DAMN Library -
   Mangled animated parts are a base game issue." Checked 2026-12-21: not the
   parser. The page of '86 Oshkosh P19A (2566953935) lists only "that DAMN

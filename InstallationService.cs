@@ -572,13 +572,34 @@ namespace WorkshopManager
             catch (OperationCanceledException)
             {
                 logger.Warning("Installation was cancelled by user");
+                ResetUnfinished(mods, statusChanged);
                 throw;
             }
             catch (Exception ex)
             {
                 logger.Error($"Installation failed: {ex.Message}");
+                ResetUnfinished(mods, statusChanged);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Puts mods that a stopped run left "Downloading" back to "Pending".
+        /// Nothing else would: the status refresh leaves a downloading row
+        /// alone, so after Cancel such rows kept saying "Downloading" until
+        /// the list was loaded again. Returns how many were reset.
+        /// </summary>
+        public static int ResetUnfinished(IEnumerable<WorkshopItem> mods, Action<WorkshopItem> statusChanged = null)
+        {
+            var reset = 0;
+            foreach (var mod in mods)
+            {
+                if (mod.Status != WorkshopItemStatus.Downloading) continue;
+                mod.Status = WorkshopItemStatus.Pending;
+                statusChanged?.Invoke(mod);
+                reset++;
+            }
+            return reset;
         }
 
         private async Task DownloadBatchAsync(
