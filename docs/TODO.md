@@ -125,7 +125,11 @@ does, read but not yet changed:
 
 The install path is now covered end to end (see below). Still unexercised:
 
-- **Reading pages through the browser session (on `beta`, since beta.8)**,
+- **beta.8 on Vijabei's connection (2026-12-21):** "PZ 42" (105 mods) - the
+  refusal came after about 20 mods there as well, and the waits grew to
+  8 minutes before the test was stopped. Waiting it out is no way to check
+  a large collection; hence the browser session below.
+- **Reading pages through the browser session (released in beta.9)**,
   built on Linux only and never run: `BrowserPageFetcher` starts an invisible
   WebView2 on the visible browser's environment, opens
   `steamcommunity.com/robots.txt` and fetches each page there with
