@@ -58,8 +58,9 @@ and what follows approval.
 - **How far the automatic requirement check goes on large lists.** Steam
   answers about 20 Workshop pages, then refuses for minutes, longer each time
   it is pushed (measured 2026-12-21, see Verified). Since beta.8 the app waits
-  and continues, so a collection of 300 mods is checked completely, but that
-  can take well over an hour, during which the built-in browser is refused
+  and continues, so a collection of 300 mods is checked completely, but at
+  the measured pace of about 20 pages per quarter of an hour that takes
+  around four hours, during which the built-in browser is refused
   too (same address). Options: keep it; check only the first ~15 on add and
   the rest before installing; or read requirements from the new browse pages
   (next point).
@@ -241,8 +242,17 @@ Measured from the build machine with plain page requests:
   the third time even after four quiet minutes. It grows when it is pushed.
 - After a refusal had ended, about 19 pages went through again.
 
-Hence beta.8: one pacer for every page request, waits of 1, 2, 4 and 8
+Hence beta.8: one pacer for every page request, waits of 1, 2, 4, 8 and 16
 minutes on a refusal, and only then is a page given up on.
+
+The pacer itself ran live through the harness on the 30 most subscribed
+RimWorld mods: 18 pages, then refusals; waits of 1, 2 and 4 minutes were
+refused again, after the 8-minute wait (15 minutes in) the remaining 12 went
+through. All 30 read, none lost, 16 minutes in all. So a large list runs at
+roughly 20 pages per quarter of an hour once the first 20 are used up. The
+required-item counts of all 30 matched what the new browse page lists.
+The daily page check (`tests/WorkshopCanary`) passed against live Steam the
+same day.
 
 The layout check (`WorkshopPageParser.IsRecognised`) was run against 43
 saved real pages: all 30 item pages recognised, all 10 refusal pages and

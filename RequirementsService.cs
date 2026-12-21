@@ -30,12 +30,14 @@ namespace WorkshopManager
         /// <summary>
         /// The first wait when Steam refuses; each further refusal in a row
         /// doubles it. Asking again every minute was seen to keep the refusal
-        /// going, so the waits grow: 1, 2, 4 and 8 minutes.
+        /// going, so the waits grow: 1, 2, 4, 8 and 16 minutes. In the live
+        /// run of 2026-12-21 Steam answered again only after the 8-minute
+        /// wait, 15 minutes in - the fifth wait is the margin.
         /// </summary>
         public static readonly TimeSpan FirstRefusalWait = TimeSpan.FromSeconds(60);
 
         /// <summary>Waits in a row before a refusal is passed on as final.</summary>
-        public const int MaxRefusalWaits = 4;
+        public const int MaxRefusalWaits = 5;
 
         /// <summary>
         /// Raised when Steam refused and the pacer waits before trying again,
