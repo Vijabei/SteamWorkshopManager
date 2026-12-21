@@ -780,6 +780,14 @@ namespace WorkshopManager
             foreach (ColumnHeader column in modListView.Columns) column.Width = Px(column.Width);
             modListView.SelectedIndexChanged += ModListSelectionChanged;
             modListView.DoubleClick += (s, e) => OpenSelectedModInBrowser();
+            modListView.KeyDown += (s, e) =>
+            {
+                if (e.Control && e.KeyCode == Keys.A)
+                {
+                    SelectAllMods();
+                    e.Handled = e.SuppressKeyPress = true;
+                }
+            };
 
             modContextMenu = new ContextMenuStrip();
             modContextMenu.Opening += BuildModContextMenu;
@@ -2067,8 +2075,33 @@ namespace WorkshopManager
             }
         }
 
+        /// <summary>True while Ctrl+A selects row after row; the detail pane follows once at the end.</summary>
+        private bool selectingAll;
+
+        /// <summary>
+        /// Selects every row shown - with a filter typed, the filtered rows,
+        /// which is what Remove and Check requirements then act on.
+        /// </summary>
+        private void SelectAllMods()
+        {
+            selectingAll = true;
+            modListView.BeginUpdate();
+            try
+            {
+                foreach (ListViewItem lvi in modListView.Items) lvi.Selected = true;
+            }
+            finally
+            {
+                modListView.EndUpdate();
+                selectingAll = false;
+            }
+            ModListSelectionChanged(null, EventArgs.Empty);
+        }
+
         private void ModListSelectionChanged(object sender, EventArgs e)
         {
+            if (selectingAll) return;
+
             detailPanel.ShowItem(modListView.SelectedItems.Count > 0
                 ? modListView.SelectedItems[0].Tag as WorkshopItem
                 : null);
