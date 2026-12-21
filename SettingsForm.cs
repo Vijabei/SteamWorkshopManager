@@ -27,7 +27,6 @@ namespace WorkshopManager
         private readonly ComboBox channelCombo;
         private readonly ComboBox largeCheckCombo;
         private readonly NumericUpDown stepSize;
-        private readonly CheckBox throughBrowserBox;
         private readonly NumericUpDown stepPause;
 
         /// <summary>Settings values of the large check choice, in the order of the drop-down.</summary>
@@ -69,7 +68,7 @@ namespace WorkshopManager
             // Tall enough for the longest pages, Downloading and the archive
             // options. One long scrolling page was cut off at the bottom on
             // smaller screens.
-            ClientSize = new Size(700, 750);
+            ClientSize = new Size(700, 720);
 
             // One tab per topic; each page is a table of rows
             var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
@@ -223,19 +222,7 @@ namespace WorkshopManager
 
             Section("Workshop pages",
                 "Requirements, gallery and authors are read from each mod's own page. Steam answers about " +
-                "20 pages in a row, then refuses the app for a while.");
-
-            AddRow(32);
-            throughBrowserBox = new CheckBox
-            {
-                Text = "Read them through the built-in browser, with its Steam sign-in",
-                Checked = settings.ReadPagesThroughBrowser,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(3, 0, 3, 0)
-            };
-            layout.Controls.Add(throughBrowserBox, 1, row);
-            layout.SetColumnSpan(throughBrowserBox, 2);
-            row++;
+                "20 pages in a row, then refuses them for a while.");
 
             AddRow();
             largeCheckCombo = Choice("Ask each time", "All at once", "In steps");
@@ -632,7 +619,6 @@ namespace WorkshopManager
             settings.SkipInstalledMods = skipInstalledBox.Checked;
             if (largeCheckCombo.SelectedIndex >= 0) settings.LargeRequirementCheck = LargeCheckValues[largeCheckCombo.SelectedIndex];
             settings.RequirementStepSize = (int)stepSize.Value;
-            settings.ReadPagesThroughBrowser = throughBrowserBox.Checked;
             settings.RequirementStepPauseMinutes = (int)stepPause.Value;
             settings.CheckForUpdates = checkUpdatesBox.Checked;
             settings.ArchiveDirectory = archiveFolderBox.Text.Trim();

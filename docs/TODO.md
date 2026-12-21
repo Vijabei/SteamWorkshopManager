@@ -55,6 +55,11 @@ and what follows approval.
 
 ## Decide before 1.4.0
 
+- **Default pause between steps.** beta.10 uses 15 mods and 10 minutes;
+  5 minutes was a guess. A check of "PZ 42" (105 mods) in steps on
+  Vijabei's connection decides: if the log shows "Steam is limiting
+  requests" within the steps, the pause goes up before 1.4.0.
+
 - **How far the automatic requirement check goes on large lists.** Steam
   answers about 20 Workshop pages, then refuses for minutes, longer each time
   it is pushed (measured 2026-12-21, see Verified). Since beta.8 the app waits
@@ -64,6 +69,15 @@ and what follows approval.
   too (same address). Options: keep it; check only the first ~15 on add and
   the rest before installing; or read requirements from the new browse pages
   (next point).
+- **Roadmap after 1.4.0: an optional Steam Web API key.** The official way
+  for automated queries, with limits of its own: with a key,
+  `IPublishedFileService/GetDetails` answers required items (and very likely
+  the gallery) for many mods per request, so large collections are checked
+  in minutes. Each user would create their own key
+  (steamcommunity.com/dev/apikey - needs an account that has bought
+  something) and keep it in the local settings. Required DLC is not in that
+  answer. Not tried: no key on the build machine. Decided 2026-12-21: not
+  for 1.4.0, the candidate for after.
 - **The new browse pages carry what the item pages carry, for 30 mods at
   once.** Since May 2026 they embed each listed mod's data as JSON: title,
   `children` (the required items) with `num_children`, previews, statistics.
@@ -138,7 +152,11 @@ The install path is now covered end to end (see below). Still unexercised:
   pages (`myworkshopfiles`) answered 200. Requests shaped like a navigation
   instead of a plain request got two more pages through, then were refused
   as well. That is why browsing in the built-in browser seemed unaffected.
-- **Reading pages through the browser session (released in beta.9)**,
+- **Reading pages through the browser session - removed again on `beta`
+  after beta.9.** It did not lift the limit, and making automated requests
+  look like a person browsing would work around a protection Steam put
+  there on purpose, with the user's sign-in at stake. Decided 2026-12-21:
+  respect the limit. What it was, for the record -
   built on Linux only and never run: `BrowserPageFetcher` starts an invisible
   WebView2 on the visible browser's environment, opens
   `steamcommunity.com/robots.txt` and fetches each page there with

@@ -69,12 +69,6 @@ namespace WorkshopManager
         /// </summary>
         public string LargeRequirementCheck { get; set; } = "Ask";
 
-        /// <summary>
-        /// Read Workshop pages through the built-in browser's session, with
-        /// its Steam sign-in, rather than with the app's own client.
-        /// </summary>
-        public bool ReadPagesThroughBrowser { get; set; } = true;
-
         /// <summary>Mods checked per step, "in steps" (5 to 20).</summary>
         public int RequirementStepSize { get; set; } = 15;
 
@@ -82,7 +76,7 @@ namespace WorkshopManager
         /// Minutes of pause between two steps (1 to 30). An estimate: Steam's
         /// limit could not be measured exactly, so it is left adjustable.
         /// </summary>
-        public int RequirementStepPauseMinutes { get; set; } = 5;
+        public int RequirementStepPauseMinutes { get; set; } = 10;
 
         /// <summary>Version the user chose to skip; empty = none.</summary>
         public string SkippedUpdateVersion { get; set; } = "";

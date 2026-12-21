@@ -119,10 +119,6 @@ namespace WorkshopManager
 
                 // A refusal by Steam is waited out, not given up on. Say so,
                 // or the check looks stuck for a minute.
-                RequirementsService.BrowserFetchFailed += reason => logger.Warning(
-                    $"Reading Workshop pages through the built-in browser failed ({reason}); " +
-                    "the app reads them itself for the rest of this session");
-
                 RequirementsService.WaitingForSteam += wait => UpdateStatus(
                     "Steam is limiting requests - waiting " +
                     (wait.TotalMinutes >= 2 ? $"{(int)wait.TotalMinutes} minutes" : $"{(int)wait.TotalSeconds} seconds") +
@@ -163,9 +159,6 @@ namespace WorkshopManager
             settings.CleanupAfterInstall = cleanupCheckBox.Checked;
             settings.SkipInstalledMods = skipInstalledCheckBox.Checked;
             settings.Save();
-
-            RequirementsService.BrowserFetch = null;
-            pageFetcher?.Dispose();
         }
 
         #region UI setup
@@ -501,7 +494,6 @@ namespace WorkshopManager
             if (settings.TextSize != textSizeBefore) OfferRestartForTextSize();
 
             targetDirBox.Text = FolderOfMode(mode);
-            _ = ApplyPageReadingAsync();
             cleanupCheckBox.Checked = settings.CleanupAfterInstall;
             skipInstalledCheckBox.Checked = settings.SkipInstalledMods;
 
@@ -1029,41 +1021,6 @@ namespace WorkshopManager
 
         #region Browser
 
-        /// <summary>The browser's environment, shared with the invisible page reader.</summary>
-        private CoreWebView2Environment webEnvironment;
-
-        /// <summary>The invisible browser that reads Workshop pages, null while not in use.</summary>
-        private BrowserPageFetcher pageFetcher;
-
-        /// <summary>
-        /// Starts or stops reading Workshop pages through the browser session,
-        /// as the setting says. Without the browser the app reads them itself.
-        /// </summary>
-        private async Task ApplyPageReadingAsync()
-        {
-            if (!settings.ReadPagesThroughBrowser || webEnvironment == null)
-            {
-                RequirementsService.BrowserFetch = null;
-                pageFetcher?.Dispose();
-                pageFetcher = null;
-                return;
-            }
-
-            if (pageFetcher == null)
-            {
-                pageFetcher = await BrowserPageFetcher.CreateAsync(this, webEnvironment);
-                if (pageFetcher == null)
-                {
-                    logger.Warning("Workshop pages cannot be read through the built-in browser; " +
-                                   "the app reads them itself");
-                    return;
-                }
-            }
-
-            RequirementsService.BrowserFetch = pageFetcher.FetchAsync;
-            logger.Info("Workshop pages are read through the built-in browser's session");
-        }
-
         private async Task InitializeWebViewAsync()
         {
             try
@@ -1074,7 +1031,6 @@ namespace WorkshopManager
                     "WorkshopManager", "WebView2");
 
                 var environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
-                webEnvironment = environment;
                 await webView.EnsureCoreWebView2Async(environment);
 
                 // The browser's own link preview at the bottom left is a
@@ -1089,8 +1045,6 @@ namespace WorkshopManager
 
                 NavigateTo(settings.BrowserHomeUrl);
                 logger.Info("Internal browser initialized");
-
-                await ApplyPageReadingAsync();
             }
             catch (Exception ex)
             {
