@@ -63,9 +63,10 @@ namespace WorkshopManager
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
             MaximizeBox = false;
-            // Tall enough for the longest page, the archive options. One long
-            // scrolling page was cut off at the bottom on smaller screens.
-            ClientSize = new Size(700, 560);
+            // Tall enough for the longest pages, Downloading and the archive
+            // options. One long scrolling page was cut off at the bottom on
+            // smaller screens.
+            ClientSize = new Size(700, 660);
 
             // One tab per topic; each page is a table of rows
             var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
@@ -114,9 +115,35 @@ namespace WorkshopManager
 
             void AddRow(int height = 36) => layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
 
+            // A heading inside a page, with one line on what the section is
+            // about - for pages that hold two different things.
+            void Section(string title, string explanation)
+            {
+                AddRow(30);
+                var heading = Hint(title);
+                heading.Font = Theme.BoldFont;
+                heading.TextAlign = ContentAlignment.BottomLeft;
+                layout.Controls.Add(heading, 0, row);
+                layout.SetColumnSpan(heading, 3);
+                row++;
+
+                AddRow(40);
+                var line = Hint(explanation);
+                line.TextAlign = ContentAlignment.TopLeft;
+                layout.Controls.Add(line, 0, row);
+                layout.SetColumnSpan(line, 3);
+                row++;
+            }
+
             // --- Downloading --------------------------------------------
             StartPage("Downloading",
                 "Applies to both modes - except the install folder, which only install mode uses.");
+
+            // Two different limits live here, and "batch" and "steps" read
+            // alike: the downloads go through SteamCMD, which Steam does not
+            // throttle like it throttles the Workshop's web pages.
+            Section("Downloads through SteamCMD",
+                "The mods themselves. Steam does not limit these downloads the way it limits Workshop pages.");
 
             AddRow();
             steamCmdBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(3), Text = settings.SteamCmdPath };
@@ -158,7 +185,7 @@ namespace WorkshopManager
             batchSize = Spinner(1, 200, settings.BatchSize);
             layout.Controls.Add(FieldLabel("Mods per batch:"), 0, row);
             layout.Controls.Add(batchSize, 1, row);
-            layout.Controls.Add(Hint("Smaller batches are\nslower but more reliable"), 2, row);
+            layout.Controls.Add(Hint("Per SteamCMD run; smaller\nis slower, more reliable"), 2, row);
             row++;
 
             AddRow();
@@ -191,20 +218,17 @@ namespace WorkshopManager
             layout.SetColumnSpan(skipInstalledBox, 2);
             row++;
 
-            // Steam answers about 20 Workshop pages, then refuses for a while
+            Section("Workshop pages",
+                "Requirements, gallery and authors are read from each mod's own page. Steam answers about " +
+                "20 pages in a row, then refuses for a while - the built-in browser too.");
+
             AddRow();
             largeCheckCombo = Choice("Ask each time", "All at once", "In steps of 15");
             var largeCheck = Array.IndexOf(LargeCheckValues, settings.LargeRequirementCheck ?? "Ask");
             largeCheckCombo.SelectedIndex = largeCheck >= 0 ? largeCheck : 0;
-            layout.Controls.Add(FieldLabel("Checking > 20 mods:"), 0, row);
+            layout.Controls.Add(FieldLabel("More than 20 mods:"), 0, row);
             layout.Controls.Add(largeCheckCombo, 1, row);
-            row++;
-
-            AddRow(40);
-            var largeCheckHint = Hint("Steam answers about 20 Workshop pages in a row, then refuses for a while. " +
-                                      "\"In steps\" pauses 5 minutes after every 15 mods.");
-            layout.Controls.Add(largeCheckHint, 1, row);
-            layout.SetColumnSpan(largeCheckHint, 2);
+            layout.Controls.Add(Hint("\"In steps\": 15 mods,\nthen 5 minutes pause"), 2, row);
             row++;
 
             // --- Archive mode ---------------------------------------------
