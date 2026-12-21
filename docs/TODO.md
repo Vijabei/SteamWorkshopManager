@@ -125,7 +125,7 @@ does, read but not yet changed:
 
 The install path is now covered end to end (see below). Still unexercised:
 
-- **1.3.1-beta.8**, built on Linux only. Layout recognition covered offline
+- **1.3.1-beta.8**, released 2026-12-21, built on Linux only. Layout recognition covered offline
   against 43 saved real pages (see Verified); the pacer has been run against
   live Steam only as far as noted there. Not seen on Windows: the status line
   while waiting ("Steam is limiting requests - waiting 1 minute ..."), Cancel
