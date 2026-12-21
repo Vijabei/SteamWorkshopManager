@@ -22,6 +22,9 @@ namespace WorkshopManager
         private readonly Label metaLabel;
         private readonly Label statusLabel;
         private readonly LinkLabel requirementsLabel;
+
+        /// <summary>True while the requirements line is a caution rather than a list.</summary>
+        private bool requirementsCaution;
         private readonly RichTextBox descriptionBox;
         private readonly Button openOnSteamButton;
         private readonly Label emptyHint;
@@ -170,7 +173,7 @@ namespace WorkshopManager
             preview.BackColor = Theme.SurfaceAlt;
             titleLabel.ForeColor = Theme.Text;
             metaLabel.ForeColor = Theme.TextDim;
-            requirementsLabel.ForeColor = Theme.TextDim;
+            requirementsLabel.ForeColor = requirementsCaution ? Theme.Warning : Theme.TextDim;
             requirementsLabel.LinkColor = Theme.Accent;
             requirementsLabel.ActiveLinkColor = Theme.AccentHover;
             requirementsLabel.VisitedLinkColor = Theme.Accent;
@@ -230,6 +233,12 @@ namespace WorkshopManager
         private void ShowRequirements(WorkshopItem item)
         {
             requirementsLabel.Links.Clear();
+
+            // "None" and "not yet" are where a missing requirement hides, so
+            // they stand out; a list of requirements reads as usual.
+            requirementsCaution = !item.RequirementsChecked ||
+                                  (item.RequiredMods.Count == 0 && item.RequiredDlc.Count == 0);
+            requirementsLabel.ForeColor = requirementsCaution ? Theme.Warning : Theme.TextDim;
 
             if (!item.RequirementsChecked)
             {

@@ -34,16 +34,6 @@ namespace WorkshopManager
 
         private const int DelayBetweenImagesMs = 400;
 
-        // The page builds its image viewer from a script array:
-        //   var rgFullScreenshotURLs = [
-        //       { 'previewid' : '6849942', 'url': 'https://images.steamusercontent.com/ugc/221.../F54.../?imw=5000&...' },
-        //   ];
-        // Only screenshots are listed there - not the main preview, and not
-        // videos, which are YouTube links.
-        private static readonly Regex FullScreenshotPattern = new(
-            @"\{\s*'previewid'\s*:\s*'(?<id>\d+)'\s*,\s*'url'\s*:\s*'(?<url>https://[^']+)'\s*\}",
-            RegexOptions.Compiled);
-
         private static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
         private readonly Logger logger;
@@ -54,38 +44,24 @@ namespace WorkshopManager
         /// </summary>
         public bool Blocked { get; private set; }
 
+        /// <summary>
+        /// Set once five Workshop pages in a row, with none read in between,
+        /// were not in a layout this version reads - Steam has most likely
+        /// changed them. Later mods of the run then ask for no page; images
+        /// already known from the info file are still fetched.
+        /// </summary>
+        public bool PagesUnreadable { get; private set; }
+
+        private int unrecognisedInRow;
+        private bool anyPageRead;
+
         public GalleryService(Logger logger)
         {
             this.logger = logger;
         }
 
-        /// <summary>
-        /// The original-size URLs of the gallery images on a Workshop page,
-        /// in page order. The query string asks Steam's image service for a
-        /// letterboxed copy; without it the CDN serves the file as uploaded.
-        /// </summary>
-        public static List<string> Parse(string html)
-        {
-            var urls = new List<string>();
-            if (string.IsNullOrEmpty(html)) return urls;
-
-            var start = html.IndexOf("rgFullScreenshotURLs", StringComparison.Ordinal);
-            if (start < 0) return urls;
-
-            var end = html.IndexOf("];", start, StringComparison.Ordinal);
-            var section = end > start ? html.Substring(start, end - start) : html.Substring(start);
-
-            foreach (Match match in FullScreenshotPattern.Matches(section))
-            {
-                var url = match.Groups["url"].Value;
-                var query = url.IndexOf('?');
-                if (query >= 0) url = url.Substring(0, query);
-
-                if (!urls.Contains(url)) urls.Add(url);
-            }
-
-            return urls;
-        }
+        /// <summary>The original-size URLs of the gallery images on a Workshop page, in page order.</summary>
+        public static List<string> Parse(string html) => WorkshopPageParser.ParseGallery(html);
 
         /// <summary>
         /// Brings the gallery in a mod's folder up to date and returns the
@@ -117,17 +93,31 @@ namespace WorkshopManager
                 pageUrls = mod.GalleryUrls;
                 if (pageUrls == null)
                 {
-                    if (Blocked) return record;
+                    if (Blocked || PagesUnreadable) return record;
 
                     try
                     {
                         var page = await RequirementsService.FetchWorkshopPageAsync(mod.ModId, cancellationToken);
                         mod.ApplyPage(page);
                         pageUrls = page.GalleryUrls;
+                        unrecognisedInRow = 0;
+                        anyPageRead = true;
                     }
                     catch (OperationCanceledException)
                     {
                         throw;
+                    }
+                    catch (UnrecognisedPageException ex)
+                    {
+                        // Left unread, so a later run reads it again
+                        logger.Warning($"Could not read the Workshop page of mod {mod.ModId} for its gallery: {ex.Message}");
+                        if (!anyPageRead && ++unrecognisedInRow >= 5 && !PagesUnreadable)
+                        {
+                            PagesUnreadable = true;
+                            logger.Warning("Five Workshop pages in a row could not be read - Steam has probably changed " +
+                                           "their layout. No more pages are asked for in this run.");
+                        }
+                        return record;
                     }
                     catch (Exception ex)
                     {

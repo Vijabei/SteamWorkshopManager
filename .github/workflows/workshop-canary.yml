@@ -1,0 +1,32 @@
+name: Workshop page check
+
+# Once a day, read two known Workshop pages with the app's parser. Steam has
+# rebuilt the Workshop's browse pages (May 2026) and said the item pages
+# come next; when that happens, this run fails before users find out that
+# requirements and galleries are no longer found.
+#
+# Scheduled runs only start from the default branch, so this begins once it
+# is on main. A failed run notifies whoever last changed the schedule.
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Read live Workshop pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Read the pages
+        run: dotnet run --project tests/WorkshopCanary -c Release

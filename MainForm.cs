@@ -116,6 +116,13 @@ namespace WorkshopManager
                 SuspendLayout();
                 InitializeComponent();
                 SetupUI();
+
+                // A refusal by Steam is waited out, not given up on. Say so,
+                // or the check looks stuck for a minute.
+                RequirementsService.WaitingForSteam += wait => UpdateStatus(
+                    "Steam is limiting requests - waiting " +
+                    (wait.TotalMinutes >= 2 ? $"{(int)wait.TotalMinutes} minutes" : $"{(int)wait.TotalSeconds} seconds") +
+                    ", then continuing. Cancel stops.");
                 ApplyTheme();
                 ResumeLayout(false);
                 PerformLayout();
@@ -1414,7 +1421,24 @@ namespace WorkshopManager
 
             /// <summary>Steam refused further requests; the rest were not asked for.</summary>
             public bool Refused { get; set; }
+
+            /// <summary>
+            /// Pages came back in a layout this version cannot read, so many
+            /// in a row that Steam has most likely changed its Workshop pages.
+            /// </summary>
+            public bool Unrecognised { get; set; }
         }
+
+        /// <summary>
+        /// Unrecognised pages in a row, with none read in between, before the
+        /// check stops: one such page is a mod that is hidden or gone, five
+        /// are a changed layout, and asking for the rest would only cost
+        /// requests.
+        /// </summary>
+        private const int UnrecognisedPagesBeforeStop = 5;
+
+        /// <summary>Said once per session, not after every check.</summary>
+        private bool layoutChangeReported;
 
         /// <summary>
         /// Looks up the requirements of the given mods. What the library
@@ -1447,6 +1471,9 @@ namespace WorkshopManager
                 }
             }
 
+            var unrecognisedInRow = 0;
+            var anyRead = false;
+
             for (int i = 0; i < toFetch.Count; i++)
             {
                 token.ThrowIfCancellationRequested();
@@ -1459,6 +1486,8 @@ namespace WorkshopManager
                 {
                     mod.ApplyPage(await RequirementsService.FetchWorkshopPageAsync(mod.ModId, token));
                     outcome.Fetched++;
+                    unrecognisedInRow = 0;
+                    anyRead = true;
 
                     // The row carries the requirements now, so it has to be
                     // redrawn as each result comes in.
@@ -1472,22 +1501,57 @@ namespace WorkshopManager
                 {
                     outcome.Refused = true;
                     outcome.Failed += toFetch.Count - i;
-                    logger.Warning("Steam is refusing further requests for now (too many requests). " +
+                    logger.Warning("Steam kept refusing requests (too many requests) through every wait. " +
                                    $"The requirements of {toFetch.Count - i} mod(s) stay unchecked; " +
                                    "they are checked again before they are installed.");
                     break;
+                }
+                catch (UnrecognisedPageException ex)
+                {
+                    // Recorded as unchecked, never as "none": a later check
+                    // with a version that reads the page fills it in.
+                    outcome.Failed++;
+                    unrecognisedInRow++;
+                    logger.Warning($"Could not read the Workshop page of {mod.ModId}: {ex.Message}");
+
+                    if (!anyRead && unrecognisedInRow >= UnrecognisedPagesBeforeStop)
+                    {
+                        outcome.Unrecognised = true;
+                        outcome.Failed += toFetch.Count - i - 1;
+                        logger.Warning($"{unrecognisedInRow} Workshop pages in a row could not be read. Steam has " +
+                                       "probably changed their layout; the check stops here and asks for no more pages.");
+                        break;
+                    }
                 }
                 catch (Exception ex)
                 {
                     outcome.Failed++;
                     logger.Warning($"Could not read requirements for {mod.ModId}: {ex.Message}");
                 }
-
-                if (i < toFetch.Count - 1) await Task.Delay(500, token);
             }
+
+            if (outcome.Unrecognised) ReportLayoutChange();
 
             RememberRequirements(pending);
             return outcome;
+        }
+
+        /// <summary>
+        /// Tells the user, once per session, that the Workshop pages cannot be
+        /// read - and that nothing wrong was recorded because of it.
+        /// </summary>
+        private void ReportLayoutChange()
+        {
+            if (layoutChangeReported) return;
+            layoutChangeReported = true;
+
+            ThemedMessage.Show(
+                "The Workshop pages could not be read: Steam seems to have changed their layout.\n\n" +
+                "Requirements, gallery images and authors stay unchecked for now - nothing wrong is " +
+                "recorded, and mods still install. A later version of Workshop Manager that reads the " +
+                "new pages fills them in.\n\n" +
+                "Please check for an update, or report it on GitHub if there is none yet.",
+                "Workshop pages not readable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         /// <summary>
@@ -2292,7 +2356,7 @@ namespace WorkshopManager
                 // Requirements first, so missing mods can still join this run.
                 // Mods added with a check have one already; this catches
                 // those that came in without, or whose check was cancelled.
-                var notChecked = modItems.Where(m => !m.RequirementsChecked && m.Status != WorkshopItemStatus.Removed).ToList();
+                var notChecked = modItems.Where(m => !m.RequirementsChecked && !m.Banned && m.Status != WorkshopItemStatus.Removed).ToList();
                 if (notChecked.Count > 0)
                 {
                     await CheckAndOfferAsync(notChecked, cancellationTokenSource.Token);
@@ -2359,6 +2423,13 @@ namespace WorkshopManager
             var text = images > 0
                 ? $"Gallery: {images} image{(images == 1 ? "" : "s")} of {result.GalleryModsIncomplete} mod(s) could not be saved"
                 : $"Gallery: the Workshop page of {result.GalleryModsIncomplete} mod(s) could not be read";
+
+            if (result.PagesUnreadable)
+            {
+                return text + " - the Workshop pages are in a layout this version cannot read, so Steam has " +
+                       "probably changed them. This is noted in each mod's info file; a later version fetches " +
+                       "what is missing.";
+            }
 
             return text + (result.SteamRefused ? " - Steam is limiting requests for now. " : ". ") +
                    "This is noted in each mod's info file, and pressing \"Archive Mods\" again " +

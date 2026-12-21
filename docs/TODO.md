@@ -53,6 +53,26 @@ and what follows approval.
 - **More green.** The accent colour is used sparingly; carry it further. Belongs
   in a session of its own.
 
+## Decide before 1.4.0
+
+- **How far the automatic requirement check goes on large lists.** Steam
+  answers about 20 Workshop pages, then refuses for minutes, longer each time
+  it is pushed (measured 2026-12-21, see Verified). Since beta.8 the app waits
+  and continues, so a collection of 300 mods is checked completely, but that
+  can take well over an hour, during which the built-in browser is refused
+  too (same address). Options: keep it; check only the first ~15 on add and
+  the rest before installing; or read requirements from the new browse pages
+  (next point).
+- **The new browse pages carry what the item pages carry, for 30 mods at
+  once.** Since May 2026 they embed each listed mod's data as JSON: title,
+  `children` (the required items) with `num_children`, previews, statistics.
+  For the 20 popular RimWorld mods read on 2026-12-21, `num_children` matched
+  the required items on each item page. A way to need far fewer requests -
+  for the roadmap, not for 1.4.
+- **The daily Workshop page check runs only from main.** GitHub starts
+  scheduled workflows from the default branch only, so
+  `.github/workflows/workshop-canary.yml` begins with the merge of 1.4.0.
+
 ## To research
 
 - **Mods with the same title** (#1, 29 November). Expected to be impossible
@@ -66,7 +86,18 @@ and what follows approval.
 
 The install path is now covered end to end (see below). Still unexercised:
 
-- **1.3.1-beta.7 (#1, 29 November)**, released 2026-12-21, built on Linux only. The service side
+- **1.3.1-beta.8**, built on Linux only. Layout recognition covered offline
+  against 43 saved real pages (see Verified); the pacer has been run against
+  live Steam only as far as noted there. Not seen on Windows: the status line
+  while waiting ("Steam is limiting requests - waiting 1 minute ..."), Cancel
+  during a wait, the message "Workshop pages not readable" (only shows when
+  Steam changes its pages - can be provoked by pointing a test build at a
+  page in another layout), the caution colour of "none linked" / "not
+  checked yet" in the detail pane in both themes.
+- **1.3.1-beta.7 (#1, 29 November)**, released 2026-12-21, built on Linux only.
+  Windows test list: the Claude Doc "Workshop Manager 1.3.1-beta.7 -
+  Windows-Testliste"; the requirement items were all passed by hand on
+  2026-12-21. The service side
   is harness-covered against live Steam (see Verified, 2026-12-03). Not seen
   on Windows, because it is UI:
   - *Requirements checked on add*: add a collection, a single mod, a script
@@ -194,6 +225,29 @@ The install path is now covered end to end (see below). Still unexercised:
 
 What has actually been exercised, so a later session does not repeat it or
 assume more than was shown.
+
+## Steam's request limit and the page layout (2026-12-21)
+
+Measured from the build machine with plain page requests:
+
+- 20 item pages in quick succession (about one a second) went through; the
+  21st and every one after it came back with status **429** and Steam's page
+  "You've made too many requests recently" - a real 429, so the app's
+  existing handling applies.
+- Spacing the requests 2.5 seconds apart did not help: 18 went through,
+  then refusals for as long as the requests continued.
+- The refusal lasted under a minute the first time, about ten minutes the
+  second time (asked once a minute meanwhile), and more than seven minutes
+  the third time even after four quiet minutes. It grows when it is pushed.
+- After a refusal had ended, about 19 pages went through again.
+
+Hence beta.8: one pacer for every page request, waits of 1, 2, 4 and 8
+minutes on a refusal, and only then is a page given up on.
+
+The layout check (`WorkshopPageParser.IsRecognised`) was run against 43
+saved real pages: all 30 item pages recognised, all 10 refusal pages and
+the 3 new browse pages not, nor a collection page. A refusal page throws, and
+the mod stays unchecked rather than "none".
 
 ## Gallery record, kept galleries and the extended info file (2026-12-03)
 

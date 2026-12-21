@@ -1,83 +1,52 @@
 using System;
-using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace WorkshopManager
 {
-    /// <summary>A required workshop item or DLC.</summary>
-    public class ModRequirement
-    {
-        /// <summary>Workshop id for mods, Steam app id for DLC.</summary>
-        public string Id { get; set; } = "";
-        public string Name { get; set; } = "";
-
-        public override string ToString() =>
-            string.IsNullOrEmpty(Name) ? Id : $"{Name} ({Id})";
-    }
-
-    public class ModRequirements
-    {
-        public List<ModRequirement> RequiredMods { get; } = new();
-        public List<ModRequirement> RequiredDlc { get; } = new();
-    }
-
-    /// <summary>One of the people a Workshop page names under "Created by".</summary>
-    public class ModAuthor
-    {
-        public string Name { get; set; } = "";
-        public string ProfileUrl { get; set; } = "";
-    }
-
     /// <summary>
-    /// What a mod's Workshop page tells beyond the Web API: the declared
-    /// requirements, the gallery and the authors. All three come from the
-    /// same page, so one request serves the requirement check, the gallery
-    /// and the info file alike.
-    /// </summary>
-    public class WorkshopPage
-    {
-        public ModRequirements Requirements { get; set; } = new();
-
-        /// <summary>Original-size URLs of the gallery images, in page order.</summary>
-        public List<string> GalleryUrls { get; set; } = new();
-
-        public List<ModAuthor> Authors { get; set; } = new();
-    }
-
-    /// <summary>
-    /// Reads the "Required Items" and "Required DLC" blocks from a workshop
-    /// item page.
+    /// Fetches Workshop pages - a mod's or a collection's - the way a
+    /// browser would, and reads what this app takes from them.
     ///
-    /// Steam does not expose this through the key-free Web API: the
-    /// ISteamRemoteStorage endpoint returns no children for regular items,
-    /// and IPublishedFileService/GetDetails?includechildren=true answers 401
-    /// without an API key. The item page is therefore the only key-free
-    /// source, which means one HTTP request per mod - call this lazily, not
-    /// for a whole collection at once.
+    /// Steam does not expose requirements or the gallery through the
+    /// key-free Web API: the ISteamRemoteStorage endpoint returns no children
+    /// for regular items, and IPublishedFileService/GetDetails?includechildren=true
+    /// answers 401 without an API key. The page is therefore the only
+    /// key-free source - one request per mod, which Steam limits.
+    ///
+    /// Measured on 2026-12-21: 20 pages in quick succession went through,
+    /// the 21st and everything after it was refused with status 429, and the
+    /// refusal ended within a minute. So every page request goes through one
+    /// pacer, spaced out, and a refusal is waited out rather than ending the
+    /// work.
     /// </summary>
-    public class RequirementsService
+    public static class RequirementsService
     {
-        // Each required item is an anchor carrying the workshop id wrapped
-        // around a div holding the title.
-        private static readonly Regex RequiredItemPattern = new(
-            @"<a\s+href=""[^""]*[?&]id=(?<id>\d+)""[^>]*>\s*<div\s+class=""requiredItem"">\s*(?<name>[^<]*?)\s*</div>",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        /// <summary>Time between two page requests, whoever makes them.</summary>
+        public static readonly TimeSpan MinimumInterval = TimeSpan.FromSeconds(2);
 
-        // The DLC name sits in its own span, itself wrapping a store link.
-        private static readonly Regex RequiredDlcPattern = new(
-            @"<span\s+class=""requiredDLCName"">\s*<a\s+href=""[^""]*store\.steampowered\.com/app/(?<id>\d+)[^""]*""[^>]*>\s*(?<name>[^<]*?)\s*</a>",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        /// <summary>
+        /// The first wait when Steam refuses; each further refusal in a row
+        /// doubles it. Asking again every minute was seen to keep the refusal
+        /// going, so the waits grow: 1, 2, 4 and 8 minutes.
+        /// </summary>
+        public static readonly TimeSpan FirstRefusalWait = TimeSpan.FromSeconds(60);
 
-        // Each author is a block with a link to the profile and the name as
-        // the first text of its content.
-        private static readonly Regex AuthorPattern = new(
-            @"class=""friendBlockLinkOverlay""\s+href=""(?<url>https://steamcommunity\.com/[^""]+)""[\s\S]*?class=""friendBlockContent"">\s*(?<name>[^<]*?)\s*<br",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        /// <summary>Waits in a row before a refusal is passed on as final.</summary>
+        public const int MaxRefusalWaits = 4;
+
+        /// <summary>
+        /// Raised when Steam refused and the pacer waits before trying again,
+        /// with the length of the wait. For the status line: the work has not
+        /// stopped, it is waiting.
+        /// </summary>
+        public static event Action<TimeSpan> WaitingForSteam;
 
         private static readonly HttpClient http = CreateClient();
+        private static readonly SemaphoreSlim gate = new(1, 1);
+        private static DateTime lastRequestUtc = DateTime.MinValue;
 
         private static HttpClient CreateClient()
         {
@@ -94,121 +63,78 @@ namespace WorkshopManager
         }
 
         /// <summary>
-        /// Fetches the requirements declared by a single workshop item.
-        /// Returns an empty result when the item declares none; throws only
-        /// on network/HTTP failures.
-        /// </summary>
-        public async Task<ModRequirements> FetchAsync(string modId, CancellationToken cancellationToken)
-        {
-            return Parse(await FetchPageAsync(modId, cancellationToken));
-        }
-
-        /// <summary>
-        /// Fetches a mod's Workshop page and reads everything this app takes
-        /// from it. Throws only on network/HTTP failures.
+        /// Fetches a mod's Workshop page and reads requirements, gallery and
+        /// authors from it. Throws UnrecognisedPageException when the page is
+        /// not one this version can read, and HttpRequestException on network
+        /// and HTTP failures - with status 429 only once Steam has kept
+        /// refusing through every wait.
         /// </summary>
         public static async Task<WorkshopPage> FetchWorkshopPageAsync(string modId, CancellationToken cancellationToken)
         {
-            return ParsePage(await FetchPageAsync(modId, cancellationToken));
-        }
-
-        /// <summary>Reads requirements, gallery and authors from a page. Exposed for testing.</summary>
-        public static WorkshopPage ParsePage(string html) => new()
-        {
-            Requirements = Parse(html),
-            GalleryUrls = GalleryService.Parse(html),
-            Authors = ParseAuthors(html)
-        };
-
-        /// <summary>The people under "Created by", in page order.</summary>
-        public static List<ModAuthor> ParseAuthors(string html)
-        {
-            var authors = new List<ModAuthor>();
-            if (string.IsNullOrEmpty(html)) return authors;
-
-            var start = html.IndexOf("creatorsBlock", StringComparison.Ordinal);
-            if (start < 0) return authors;
-
-            // The block ends with the next page panel; the cap guards against
-            // a layout without that marker.
-            var end = html.IndexOf("<!--", start, StringComparison.Ordinal);
-            if (end < 0 || end - start > 30000) end = Math.Min(html.Length, start + 30000);
-
-            foreach (Match match in AuthorPattern.Matches(html.Substring(start, end - start)))
-            {
-                var name = WebUtilityDecode(match.Groups["name"].Value);
-                var url = match.Groups["url"].Value;
-                if (authors.Exists(a => a.ProfileUrl == url)) continue;
-                authors.Add(new ModAuthor { Name = name, ProfileUrl = url });
-            }
-
-            return authors;
+            return WorkshopPageParser.Parse(await FetchPageAsync(modId, cancellationToken));
         }
 
         /// <summary>
-        /// The HTML of a mod's Workshop page, fetched the way a browser would.
-        /// Also used for the gallery, which is likewise only on the page.
-        /// Throws on network and HTTP failures; an HttpRequestException carries
-        /// the status code, so a 429 from Steam can be told apart.
+        /// The HTML of a Workshop page, paced and with refusals waited out.
+        /// Throws on network and HTTP failures; an HttpRequestException
+        /// carries the status code, so a lasting 429 can be told apart.
         /// </summary>
-        public static async Task<string> FetchPageAsync(string modId, CancellationToken cancellationToken)
+        public static async Task<string> FetchPageAsync(string id, CancellationToken cancellationToken)
         {
-            var url = $"https://steamcommunity.com/sharedfiles/filedetails/?id={modId}";
+            var url = $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}";
 
-            using var response = await http.GetAsync(url, cancellationToken);
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadAsStringAsync(cancellationToken);
-        }
-
-        /// <summary>Parses an item page. Exposed for testing.</summary>
-        public static ModRequirements Parse(string html)
-        {
-            var result = new ModRequirements();
-            if (string.IsNullOrEmpty(html)) return result;
-
-            // Only look inside the required items container - the page links
-            // plenty of other workshop items (author's other files, etc.).
-            var containerIndex = html.IndexOf("id=\"RequiredItems\"", StringComparison.OrdinalIgnoreCase);
-            if (containerIndex >= 0)
+            // One request at a time across the app: the requirement check, the
+            // gallery and the collection archive share Steam's limit. A wait
+            // for a refusal holds the others back as well, which is the point.
+            await gate.WaitAsync(cancellationToken);
+            try
             {
-                // Cut at the comment that starts the next page panel, so the
-                // author's other workshop links can never leak in. The cap
-                // guards against a page layout without that marker.
-                var sectionEnd = html.IndexOf("<!--", containerIndex, StringComparison.Ordinal);
-                if (sectionEnd < 0 || sectionEnd - containerIndex > 20000)
+                for (int refusals = 0; ; refusals++)
                 {
-                    sectionEnd = Math.Min(html.Length, containerIndex + 20000);
-                }
+                    var due = lastRequestUtc + MinimumInterval - DateTime.UtcNow;
+                    if (due > TimeSpan.Zero) await Task.Delay(due, cancellationToken);
+                    lastRequestUtc = DateTime.UtcNow;
 
-                var section = html.Substring(containerIndex, sectionEnd - containerIndex);
+                    using var response = await http.GetAsync(url, cancellationToken);
+                    var refused = response.StatusCode == HttpStatusCode.TooManyRequests;
+                    string html = null;
 
-                foreach (Match match in RequiredItemPattern.Matches(section))
-                {
-                    Add(result.RequiredMods, match.Groups["id"].Value, match.Groups["name"].Value);
+                    if (!refused)
+                    {
+                        response.EnsureSuccessStatusCode();
+                        html = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                        // The same refusal, should Steam ever send it as a page
+                        refused = WorkshopPageParser.IsRateLimitPage(html);
+                    }
+
+                    if (!refused) return html;
+
+                    if (refusals >= MaxRefusalWaits)
+                    {
+                        throw new HttpRequestException(
+                            "Steam is refusing requests (too many requests)", null, HttpStatusCode.TooManyRequests);
+                    }
+
+                    var wait = TimeSpan.FromTicks(FirstRefusalWait.Ticks << refusals);
+                    WaitingForSteam?.Invoke(wait);
+                    await Task.Delay(wait, cancellationToken);
                 }
             }
-
-            foreach (Match match in RequiredDlcPattern.Matches(html))
+            finally
             {
-                Add(result.RequiredDlc, match.Groups["id"].Value, match.Groups["name"].Value);
+                gate.Release();
             }
-
-            return result;
         }
 
-        private static void Add(List<ModRequirement> list, string id, string name)
-        {
-            if (string.IsNullOrEmpty(id)) return;
-            if (list.Exists(r => r.Id == id)) return;
+        /// <summary>Reads the requirements from an item page. Exposed for testing.</summary>
+        public static ModRequirements Parse(string html) => WorkshopPageParser.ParseRequirements(html);
 
-            list.Add(new ModRequirement
-            {
-                Id = id,
-                Name = WebUtilityDecode(name)
-            });
-        }
+        /// <summary>Reads requirements, gallery and authors from a page. Exposed for testing.</summary>
+        public static WorkshopPage ParsePage(string html) => WorkshopPageParser.Parse(html);
 
-        private static string WebUtilityDecode(string value) =>
-            string.IsNullOrEmpty(value) ? "" : System.Net.WebUtility.HtmlDecode(value).Trim();
+        /// <summary>The people under "Created by", in page order.</summary>
+        public static System.Collections.Generic.List<ModAuthor> ParseAuthors(string html) =>
+            WorkshopPageParser.ParseAuthors(html);
     }
 }

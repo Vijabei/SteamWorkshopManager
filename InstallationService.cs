@@ -41,6 +41,9 @@ namespace WorkshopManager
 
         /// <summary>True if Steam refused requests as too many during the run.</summary>
         public bool SteamRefused { get; set; }
+
+        /// <summary>True if the Workshop pages were not in a layout this version reads.</summary>
+        public bool PagesUnreadable { get; set; }
     }
 
     /// <summary>
@@ -560,6 +563,7 @@ namespace WorkshopManager
                 }
 
                 result.SteamRefused = gallery?.Blocked == true;
+                result.PagesUnreadable = gallery?.PagesUnreadable == true;
 
                 logger.Info($"Installation finished: {result.Installed} installed, " +
                             $"{result.Skipped} skipped, {result.Failed} failed");
@@ -1019,6 +1023,7 @@ namespace WorkshopManager
             await CompleteInstalledAsync(mods, null, null, result, cancellationToken);
 
             result.SteamRefused = gallery?.Blocked == true;
+                result.PagesUnreadable = gallery?.PagesUnreadable == true;
             return result;
         }
 
