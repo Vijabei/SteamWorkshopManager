@@ -2402,6 +2402,7 @@ namespace WorkshopManager
                     ModListSelectionChanged(null, EventArgs.Empty);
                 }
 
+                cancelNeedsConfirmation = true;
                 var installationService = new InstallationService(
                     logger, settings.SteamCmdPath, targetDirBox.Text, CurrentLayout);
 
@@ -2434,9 +2435,15 @@ namespace WorkshopManager
             catch (OperationCanceledException)
             {
                 logger.Warning("Installation was cancelled");
-                ThemedMessage.Show(
-                    "Installation was cancelled by user.",
-                    "Cancelled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                // Stopped during the requirement check, before anything was
+                // installed: nothing to report beyond the status line.
+                if (cancelNeedsConfirmation)
+                {
+                    ThemedMessage.Show(
+                        "Installation was cancelled by user.",
+                        "Cancelled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
             }
             catch (Exception ex)
             {
@@ -2447,6 +2454,7 @@ namespace WorkshopManager
             }
             finally
             {
+                cancelNeedsConfirmation = false;
                 SetControlsEnabled(true);
                 cancelButton.Enabled = false;
                 progressBar.Value = 0;
@@ -2536,8 +2544,22 @@ namespace WorkshopManager
             }
         }
 
+        /// <summary>
+        /// True while mods are being downloaded and installed. Only then does
+        /// Cancel ask first: stopping leaves a run half done. A requirement
+        /// check is stopped at once - nothing it leaves unchecked is lost.
+        /// </summary>
+        private bool cancelNeedsConfirmation;
+
         private void CancelInstallation(object sender, EventArgs e)
         {
+            if (!cancelNeedsConfirmation)
+            {
+                cancellationTokenSource?.Cancel();
+                UpdateStatus("Cancelling...");
+                return;
+            }
+
             if (ThemedMessage.Show(
                 "Are you sure you want to cancel the running operation?",
                 "Confirm Cancellation",
