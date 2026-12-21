@@ -20,7 +20,7 @@ namespace WorkshopManager
     /// <summary>
     /// Asked before a requirement check that needs more than 20 Workshop
     /// pages: Steam answers about 20 in a row and then refuses for a while,
-    /// longer the more it is pushed, and refuses the built-in browser too.
+    /// longer the more it is pushed.
     /// The answer can be remembered; Settings → Downloading changes it.
     /// </summary>
     public class LargeCheckDialog : Form
@@ -70,7 +70,7 @@ namespace WorkshopManager
             {
                 Text = $"The requirements of {pages} mods have to be read from their Workshop pages. " +
                        "Steam answers about 20 pages in a row and then refuses further requests for a " +
-                       "while - longer the more it is pushed. Meanwhile it refuses the built-in browser too.",
+                       "while - longer the more it is pushed.",
                 AutoSize = true,
                 MaximumSize = new Size(570, 0),
                 Margin = new Padding(0, 0, 0, 12)

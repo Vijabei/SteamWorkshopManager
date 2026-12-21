@@ -65,7 +65,7 @@ Each mod's `mod_<id>.info` records what Steam knows about it: title, dates, size
 
 ## Notes on Steam usage
 
-- Collections are resolved through the official, public Steam Web API — no login and no API key. The Workshop page itself is read once per mod, for its requirements; the same request yields the gallery and the authors, so archiving needs no second one. Steam answers only about 20 such pages in a row and then refuses for a while; the app then waits and continues, which makes large collections slow to check, and the built-in browser is refused during that time as well.
+- Collections are resolved through the official, public Steam Web API — no login and no API key. The Workshop page itself is read once per mod, for its requirements; the same request yields the gallery and the authors, so archiving needs no second one. Steam answers only about 20 such pages in a row and then refuses for a while; the app then waits and continues, which makes large collections slow to check. By default the pages are read through the built-in browser, with its Steam sign-in - Steam was seen answering the signed-in browser while it refused the app.
 - Downloads use SteamCMD with anonymous login. Some games do not allow anonymous workshop downloads; affected items are reported as failed in the mod list.
 - Downloads run in small batches with automatic retries to stay well within Steam's limits.
 - Your Steam credentials are never requested or stored by this application.

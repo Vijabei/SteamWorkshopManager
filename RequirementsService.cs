@@ -46,6 +46,20 @@ namespace WorkshopManager
         /// </summary>
         public static event Action<TimeSpan> WaitingForSteam;
 
+        /// <summary>
+        /// Fetches a page through the built-in browser's session, when the
+        /// app has one (see BrowserPageFetcher); null reads pages with the
+        /// app's own client. Steam answered the signed-in browser while it
+        /// refused the app.
+        /// </summary>
+        public static Func<string, CancellationToken, Task<(HttpStatusCode Status, string Html)>> BrowserFetch { get; set; }
+
+        /// <summary>
+        /// Raised once when the browser could not fetch a page and the app's
+        /// own client took over, with the reason. For the log.
+        /// </summary>
+        public static event Action<string> BrowserFetchFailed;
+
         private static readonly HttpClient http = CreateClient();
         private static readonly SemaphoreSlim gate = new(1, 1);
         private static DateTime lastRequestUtc = DateTime.MinValue;
@@ -97,14 +111,16 @@ namespace WorkshopManager
                     if (due > TimeSpan.Zero) await Task.Delay(due, cancellationToken);
                     lastRequestUtc = DateTime.UtcNow;
 
-                    using var response = await http.GetAsync(url, cancellationToken);
-                    var refused = response.StatusCode == HttpStatusCode.TooManyRequests;
-                    string html = null;
+                    var (status, html) = await GetAsync(url, cancellationToken);
+                    var refused = status == HttpStatusCode.TooManyRequests;
 
                     if (!refused)
                     {
-                        response.EnsureSuccessStatusCode();
-                        html = await response.Content.ReadAsStringAsync(cancellationToken);
+                        if ((int)status < 200 || (int)status > 299)
+                        {
+                            throw new HttpRequestException(
+                                $"Steam answered {(int)status} for the Workshop page", null, status);
+                        }
 
                         // The same refusal, should Steam ever send it as a page
                         refused = WorkshopPageParser.IsRateLimitPage(html);
@@ -127,6 +143,36 @@ namespace WorkshopManager
             {
                 gate.Release();
             }
+        }
+
+        /// <summary>
+        /// One request for a page: through the browser session if there is
+        /// one, else - or when the browser fails - with the app's own client.
+        /// </summary>
+        private static async Task<(HttpStatusCode Status, string Html)> GetAsync(string url, CancellationToken cancellationToken)
+        {
+            var viaBrowser = BrowserFetch;
+            if (viaBrowser != null)
+            {
+                try
+                {
+                    return await viaBrowser(url, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    // Stop using a browser that failed; one report is enough
+                    BrowserFetch = null;
+                    BrowserFetchFailed?.Invoke(ex.Message);
+                }
+            }
+
+            using var response = await http.GetAsync(url, cancellationToken);
+            var html = response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(cancellationToken) : "";
+            return (response.StatusCode, html);
         }
 
         /// <summary>Reads the requirements from an item page. Exposed for testing.</summary>

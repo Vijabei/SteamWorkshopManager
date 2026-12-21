@@ -125,6 +125,17 @@ does, read but not yet changed:
 
 The install path is now covered end to end (see below). Still unexercised:
 
+- **Reading pages through the browser session (on `beta`, since beta.8)**,
+  built on Linux only and never run: `BrowserPageFetcher` starts an invisible
+  WebView2 on the visible browser's environment, opens
+  `steamcommunity.com/robots.txt` and fetches each page there with
+  `fetch(..., same-origin)`. To see on Windows: the log line "Workshop pages
+  are read through the built-in browser's session" after start; a check of
+  "PZ 42" (105 mods) signed in and signed out - how many pages before a
+  refusal, compared with beta.8; the fallback line if it fails; turning the
+  setting off and on without a restart. Unknown: whether Steam's higher
+  tolerance comes from the sign-in, the browser's cookies or the browser
+  itself - the signed-out run tells.
 - **Since beta.8, on `beta`**: Settings → Downloading in two sections
   (SteamCMD downloads / Workshop pages), with *Mods per step* and *Pause
   (minutes)* for checking in steps. Not seen on Windows: the taller dialog

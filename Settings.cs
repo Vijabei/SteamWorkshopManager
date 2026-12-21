@@ -69,6 +69,12 @@ namespace WorkshopManager
         /// </summary>
         public string LargeRequirementCheck { get; set; } = "Ask";
 
+        /// <summary>
+        /// Read Workshop pages through the built-in browser's session, with
+        /// its Steam sign-in, rather than with the app's own client.
+        /// </summary>
+        public bool ReadPagesThroughBrowser { get; set; } = true;
+
         /// <summary>Mods checked per step, "in steps" (5 to 20).</summary>
         public int RequirementStepSize { get; set; } = 15;
 
