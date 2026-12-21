@@ -129,6 +129,15 @@ The install path is now covered end to end (see below). Still unexercised:
   refusal came after about 20 mods there as well, and the waits grew to
   8 minutes before the test was stopped. Waiting it out is no way to check
   a large collection; hence the browser session below.
+- **beta.9 on Vijabei's connection (2026-12-21):** pages were read through
+  the browser session (log confirms), and the refusal still came after
+  about 20 mods. The session does not lift the limit.
+- **What the limit covers (measured 2026-12-21 from the build machine):**
+  only the item pages (`sharedfiles/filedetails`). While they were refused
+  with 429, the new browse pages, the Workshop home of a game and profile
+  pages (`myworkshopfiles`) answered 200. Requests shaped like a navigation
+  instead of a plain request got two more pages through, then were refused
+  as well. That is why browsing in the built-in browser seemed unaffected.
 - **Reading pages through the browser session (released in beta.9)**,
   built on Linux only and never run: `BrowserPageFetcher` starts an invisible
   WebView2 on the visible browser's environment, opens
