@@ -100,10 +100,15 @@ does, read but not yet changed:
 - **Bug: rows stay "Downloading" after Cancel.** Cancel ends SteamCMD, but
   nobody resets the rows, and `RefreshInstalledStatus` skips rows that say
   "Downloading" - so they stay so until the list is reloaded.
-- **Requires column of the Project Zomboid mods**: "that DAMN Library -
-  Mangled animated parts are a base game issue." - either the real title of
-  the required item or text the parser took in by mistake. To check on one
-  of those pages once Steam answers again.
+- **Requires column of the Project Zomboid mods** showed "that DAMN Library -
+  Mangled animated parts are a base game issue." Checked 2026-12-21: not the
+  parser. The page of '86 Oshkosh P19A (2566953935) lists only "that DAMN
+  Library" in its Required items block, and neither that page nor the
+  library's own (3171167894, updated 2026-12-16) contains "Mangled". Most
+  likely the required item's title carried that notice when those mods were
+  checked, and the library kept the name of that day. Requirement names are
+  stored as they were at the check and only refreshed by a new check -
+  worth a thought together with the library.
 
 ## To research
 
