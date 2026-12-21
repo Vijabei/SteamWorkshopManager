@@ -1,8 +1,8 @@
 # Open work
 
-Last reviewed 2026-12-03, during the 1.3.1 betas. Beta work lives on the
-`beta` branch (created at 1.3.1-beta.6); the plan is that beta.7 or beta.8
-becomes 1.4.0.
+Last reviewed 2026-12-21, at the release of 1.3.1-beta.7. Beta work lives
+on the `beta` branch (created at 1.3.1-beta.6); the plan is that beta.7 or
+beta.8 becomes 1.4.0, and that a roadmap is written after 1.4.0.
 
 ## Code signing (SignPath Foundation)
 
@@ -66,7 +66,7 @@ and what follows approval.
 
 The install path is now covered end to end (see below). Still unexercised:
 
-- **1.3.1-beta.7 (#1, 29 November)**, built on Linux only. The service side
+- **1.3.1-beta.7 (#1, 29 November)**, released 2026-12-21, built on Linux only. The service side
   is harness-covered against live Steam (see Verified, 2026-12-03). Not seen
   on Windows, because it is UI:
   - *Requirements checked on add*: add a collection, a single mod, a script
