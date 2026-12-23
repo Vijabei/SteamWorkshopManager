@@ -253,6 +253,10 @@ session measured on disk.
   P226 added again showed "Installed" at once, found through the info file
   beside its folder. Open for the roadmap: keep the lists across a restart?
   (Not stored on purpose so far, so no old list gets installed by mistake.)
+  "Load script..." with a softknight.de script of 149 lines (Project
+  Zomboid, no duplicates): 149 mods listed, titles loaded; the summary read
+  "11 of 17 checked mod(s) declare some, 132 not checked yet" - the beta.13
+  log line confirmed on Windows.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
