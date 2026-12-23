@@ -201,6 +201,12 @@ session measured on disk.
   incomplete"; with the real address back, the next run fetched image 02,
   identical to the kept copy, all dates kept. A genuine 429 could not be
   provoked on purpose.
+- **Info file, beta.11:** VEF archived on its own - all new lines, eight
+  "Created By" with profile links, Harmony with link, "Written By ...
+  beta.11", no installation date, dated by the Workshop. Old form simulated
+  ("Requirements Checked: no", Harmony line removed), archived again: VEF
+  skipped, requirements recorded, description byte for byte the same (all
+  123 CRLF kept), both file dates unchanged - the beta.11 fix holds.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
