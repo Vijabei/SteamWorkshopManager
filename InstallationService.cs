@@ -631,6 +631,12 @@ namespace WorkshopManager
                 installProgress.CurrentOperation = $"Downloading {remaining.Count} mods via SteamCMD...";
                 progress.Report(installProgress);
 
+                foreach (var appId in ForgetStaleWorkshopState(Path.GetDirectoryName(steamCmdPath), remaining))
+                {
+                    logger.Warning($"SteamCMD's record for game {appId} listed mods whose files are gone (for instance " +
+                                   "after \"Clean up workshop files\"); removed it, so they are downloaded again");
+                }
+
                 await RunSteamCmdAsync(CollectionService.GenerateScript(remaining), cancellationToken);
 
                 remaining = remaining.Where(mod => !DownloadSucceeded(mod)).ToList();
@@ -643,6 +649,47 @@ namespace WorkshopManager
                 logger.Error($"Download failed for mod {mod.ModId} ({mod.Title}) after retries. " +
                              "The item may require a Steam login or is no longer available.");
             }
+        }
+
+        /// <summary>
+        /// SteamCMD keeps a record per game, steamapps/workshop/appworkshop_&lt;appid&gt;.acf,
+        /// of the mods it believes it has. When their files are gone - the
+        /// "Clean up workshop files" option deletes them - it still answers
+        /// "Success. Downloaded item" and downloads nothing, so every update
+        /// or reinstall of such a mod failed (seen 2026-12-23). Before a
+        /// download, the record of each game is removed if a mod about to be
+        /// downloaded has no files: SteamCMD then fetches it and writes the
+        /// record anew. Returns the games whose record was removed.
+        /// </summary>
+        public static List<string> ForgetStaleWorkshopState(string steamCmdDir, IEnumerable<WorkshopItem> mods)
+        {
+            var forgotten = new List<string>();
+            if (string.IsNullOrEmpty(steamCmdDir)) return forgotten;
+
+            var workshopDir = Path.Combine(steamCmdDir, "steamapps", "workshop");
+            foreach (var game in mods.Where(m => !string.IsNullOrEmpty(m.AppId)).GroupBy(m => m.AppId))
+            {
+                var record = Path.Combine(workshopDir, $"appworkshop_{game.Key}.acf");
+                if (!File.Exists(record)) continue;
+
+                var anyMissing = game.Any(m =>
+                {
+                    var dir = Path.Combine(workshopDir, "content", game.Key, m.ModId);
+                    return !Directory.Exists(dir) || !Directory.EnumerateFileSystemEntries(dir).Any();
+                });
+                if (!anyMissing) continue;
+
+                try
+                {
+                    File.Delete(record);
+                    forgotten.Add(game.Key);
+                }
+                catch (Exception)
+                {
+                    // Then SteamCMD may skip the mod again; the run reports it as failed
+                }
+            }
+            return forgotten;
         }
 
         private bool DownloadSucceeded(WorkshopItem mod)
@@ -852,6 +899,12 @@ namespace WorkshopManager
                             }
                         }
                     }, cancellationToken);
+
+                    // Without its files SteamCMD's record of the game is wrong,
+                    // and it would skip these mods next time; let it start over.
+                    var record = Path.Combine(Path.GetDirectoryName(steamCmdPath), "steamapps", "workshop",
+                        $"appworkshop_{gameId}.acf");
+                    if (File.Exists(record)) File.Delete(record);
 
                     logger.Info($"Workshop content for game {gameId} cleaned up successfully");
                 }

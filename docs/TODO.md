@@ -172,6 +172,17 @@ session measured on disk.
 - Found: the info file came back 9 bytes shorter - rewriting it turned the
   description's "\r\n" into "\n". Fixed on `beta` (only the header is
   rewritten), harness-tested; comes with beta.11.
+- Update test of P226 ("Time Updated" lowered by one): failed. With "Clean up
+  workshop files" on, the earlier run had deleted
+  `B:\steamcmd\steamapps\workshop\content\4000` but left
+  `appworkshop_4000.acf` listing 884461846; SteamCMD answered "Success.
+  Downloaded item ... (9279329 bytes)" at once without downloading, the
+  app found no files and reported "Failed". This is the risk the
+  "Not yet tested" list carried since 1.3. Fixed on `beta`: the cleanup
+  removes the record with the content, and before a download a record that
+  lists mods without files is removed. Harness: a fake SteamCMD that lies
+  while the record exists - first run and a second run after cleanup both
+  install.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
@@ -384,9 +395,9 @@ The install path is now covered end to end (see below). Still unexercised:
   rename a folder while the game holds a file in it open. The code relies on
   that refusal to keep the old version in place - worth trying once with the
   game running.
-- the "Delete the raw SteamCMD downloads after installing" option. One
-  specific risk, from forum reports about the Steam client, unconfirmed for
-  SteamCMD: the option deletes `content/<appid>` but leaves
+- the "Delete the raw SteamCMD downloads after installing" option -
+  confirmed broken on 2026-12-23 and fixed for beta.11 (see the Remote
+  Control section). The original note: the option deletes `content/<appid>` but leaves
   `steamapps/workshop/appworkshop_<appid>.acf`, which records what SteamCMD
   believes is installed. If SteamCMD trusts that file, a later update of a
   cleaned-up mod would not download and end as "Failed". Test: install with
