@@ -164,8 +164,8 @@ session measured on disk.
   Web API's; mod folder, info file and link dated 2017-03-16 05:21:30 UTC.
   Images 03/04 dated 2017-03-16 05:28; images 01/02 dated 2025-04-24 10:44 -
   the date Steam's image server sends for those two, the same two it sends
-  no file name for. Open: keep, note the source, or fall back to the
-  Workshop date when an image date lies after the last update.
+  no file name for. Decided: note the source in the info file - a
+  "Gallery Dates" line since beta.11 (on `beta`).
 - Image 03 deleted (gallery folder date put back, as after a refusal by
   Steam), archived again: only image 03 came back, identical hash and dates,
   every other file untouched, log "1 image(s) saved now".

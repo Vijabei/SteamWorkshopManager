@@ -1143,7 +1143,7 @@ namespace WorkshopManager
             var record = await gallery.SaveAsync(mod, modDir, previous, readPage: false, cancellationToken);
             CountGallery(record, result);
 
-            UpdateInfoLines(location.InfoPath, new[] { GalleryRecord.ReadKey, GalleryRecord.ImageKey },
+            UpdateInfoLines(location.InfoPath, GalleryRecord.Keys,
                 record.ToInfoLines(), layout.WorkshopDates);
 
             if (!layout.WorkshopDates) return;

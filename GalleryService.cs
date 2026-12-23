@@ -330,6 +330,7 @@ namespace WorkshopManager
     ///
     /// In the info file:
     ///   Gallery Read: yes
+    ///   Gallery Dates: file dates as sent by Steam's image server - ...
     ///   Gallery Image: 01|saved|01 - screenshot.jpg|https://images.steamusercontent.com/ugc/...
     ///   Gallery Image: 02|missing||https://images.steamusercontent.com/ugc/...
     /// </summary>
@@ -337,6 +338,20 @@ namespace WorkshopManager
     {
         public const string ReadKey = "Gallery Read";
         public const string ImageKey = "Gallery Image";
+        public const string DatesKey = "Gallery Dates";
+
+        /// <summary>Every key of the record, for rewriting it in an info file.</summary>
+        public static readonly string[] Keys = { ReadKey, DatesKey, ImageKey };
+
+        /// <summary>
+        /// Where the images' file dates come from. Steam's image server sends
+        /// a date with each image, and for most it is the upload; for some
+        /// it is evidently later - two images of a mod from 2017 came with a
+        /// date in 2025, likely when Steam moved the files. The info file says
+        /// so, rather than passing that date off as the upload.
+        /// </summary>
+        public const string DatesNote =
+            "file dates as sent by Steam's image server - usually the upload, sometimes when Steam last stored the file";
 
         /// <summary>True once the page's gallery has been read for this mod.</summary>
         public bool Read { get; set; }
@@ -416,6 +431,7 @@ namespace WorkshopManager
         public IEnumerable<string> ToInfoLines()
         {
             yield return $"{ReadKey}: {(Read ? "yes" : "no")}";
+            if (Entries.Any(e => e.State == GalleryImageState.Saved)) yield return $"{DatesKey}: {DatesNote}";
 
             foreach (var e in Entries.OrderBy(e => e.Number))
             {
@@ -440,6 +456,9 @@ namespace WorkshopManager
                 Read = value.Equals("yes", StringComparison.OrdinalIgnoreCase);
                 return true;
             }
+
+            // A note for people reading the file; nothing to read back
+            if (key.Equals(DatesKey, StringComparison.OrdinalIgnoreCase)) return true;
 
             if (!key.Equals(ImageKey, StringComparison.OrdinalIgnoreCase)) return false;
 
