@@ -387,6 +387,10 @@ session measured on disk.
   container does not fill up). Live from the container with the app's code:
   3429790870 (1 requirement, 9 images), 3831390901 (4 images), P226 and VEF
   as before; full live harness passed.
+- **Issues, 2026-12-23 (Vijabei's word):** #3, #6, #7, #10, #11 and #12
+  commented (confirmed on Windows, ships with 1.4.0), closed as completed
+  and locked as resolved. Still open: #5 (narrow window and minimise not
+  checked yet), #4 (feedback thread until 1.4.0), #8 and #9 (roadmap).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
