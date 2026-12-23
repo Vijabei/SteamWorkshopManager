@@ -237,6 +237,12 @@ session measured on disk.
   with the old script in Node against a fake 183-item list). Fixed on `beta`
   for beta.13: every page fetched with 30; the same Node test finds 183 at
   10, 20, 30, no size given, and starting from page 3 or 7.
+- **New Workshop design, beta.12:** so far only the per-game overview
+  (`steamcommunity.com/app/<appid>/workshop/`) and the quick view use it;
+  "Home", item pages and collection pages are still the old design. Adding a
+  mod and a collection, the quick view (button stays inactive) and
+  back/forward behaved as expected. The canary watches item pages; when
+  Steam moves those to the new design, it is the first to notice.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
