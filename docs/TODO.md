@@ -398,8 +398,9 @@ session measured on disk.
 - **Next build is 1.4.0 RC1 (Vijabei, 2026-12-23),** not beta.16: notes in
   docs/release-notes/v1.4.0-rc.1.md. The workflow publishes 1.4.0-rc.1 as a
   pre-release; SemanticVersion puts it above 1.3.1-beta.15. Header strip in
-  the dark theme confirmed with beta.15. Before RC1: the "&" in titles,
-  Cancel during a pause, #5 (narrow window, minimise).
+  the dark theme and the "&" in titles ("Graphics & UI Upgrade Pack")
+  confirmed with beta.15. Before RC1: Cancel during a pause, #5 (narrow
+  window, minimise).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
