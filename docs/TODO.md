@@ -425,6 +425,10 @@ session measured on disk.
   release close #4 and write the roadmap.
   Dark scroll bars, the smaller help icons and the light theme confirmed
   with RC1; "Largest on 1080p" dropped (no such screen; fine at 1440p).
+  Drop-down lists in both themes and the gallery warning confirmed;
+  Windows scaling 125/150/200 % dropped (Vijabei: whoever sees a problem
+  opens an issue). Left before 1.4.0: the Log tab past 32,767 characters;
+  optional: a mod with its own "mods" subfolder.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
