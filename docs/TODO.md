@@ -214,6 +214,9 @@ session measured on disk.
   API request) and save them to the library; the next run rewrites info
   files whose requirement lines differ. Harness: stale name replaced,
   description and date kept, no rewrite once the names match.
+  Confirmed with beta.12 on Windows the same day: loading the library
+  logged "Brought the names of required mods up to date for 17 mod(s)";
+  `library.json` went from 17 "Mangled" lines to none and was saved at once.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
