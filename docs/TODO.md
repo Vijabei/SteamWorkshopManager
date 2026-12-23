@@ -339,6 +339,18 @@ session measured on disk.
   counted under the Steam-login hint. On `beta` for beta.15: logged as "no
   longer on the Workshop", row stays "Removed from Steam", own count in the
   end message (harness).
+- **"New in beta.8 to 10", beta.14 (Vijabei):** Ctrl+A with and without a
+  filter, Cancel during a check (immediate, no question, no "installation
+  was cancelled" before an install), no link preview left, caution colour in
+  both themes, "Checking many mods" with 15 and 10 minutes, "Remember my
+  choice" and its setting, Oshkosh without "Mangled", the Downloading page
+  in two sections without the browser switch, settings window clean at
+  every text size (no scrolling at 1440p) - all passed. "In steps" is being
+  run now; Steam's limit was reached during it.
+- **After 1.4.0 (Vijabei): in-app help.** A small info button (i in a
+  circle) beside settings such as "Mods per step" and "Pause", explaining
+  the details in a pop-up or on hover. Best done together with the
+  translation catalog, since it is text people read.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
