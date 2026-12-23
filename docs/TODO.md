@@ -69,6 +69,13 @@ and what follows approval.
   too (same address). Options: keep it; check only the first ~15 on add and
   the rest before installing; or read requirements from the new browse pages
   (next point).
+- **Decided 2026-12-23 for the API key (roadmap after 1.4.0):** the user
+  chooses. Without a key everything works as now - pages, with the pauses
+  Steam forces. With their own key there is no waiting and the data is
+  complete. The app ships a step-by-step guide to creating a key. In
+  archive mode the key is "strongly recommended" (wording to settle).
+  Caveat to state honestly: required DLC is not in the API's answer, so
+  with a key it still comes from the mod's page (limited) or is left out.
 - **Roadmap after 1.4.0: an optional Steam Web API key.** The official way
   for automated queries, with limits of its own: with a key,
   `IPublishedFileService/GetDetails` answers required items (and very likely
