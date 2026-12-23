@@ -333,7 +333,8 @@ session measured on disk.
   "Installation was cancelled by user" 51 s after the start, SteamCMD
   stopped (no process left), nothing half-installed in the archive (the
   cancel came during the download); 3 raw downloads stay in SteamCMD's
-  folder, as before. Rows: per Vijabei. Found: the 5 mods gone from Steam
+  folder, as before. All rows back on "Pending" (Vijabei) - the cancel fix
+  from beta.11 holds on Windows; the open pre-1.4 item is done. Found: the 5 mods gone from Steam
   (all confirmed "not found" by the API) were logged as "has no game id" and
   counted under the Steam-login hint. On `beta` for beta.15: logged as "no
   longer on the Workshop", row stays "Removed from Steam", own count in the
