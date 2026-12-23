@@ -259,6 +259,14 @@ session measured on disk.
   Zomboid, no duplicates): 149 mods listed, titles loaded; the summary read
   "11 of 17 checked mod(s) declare some, 132 not checked yet" - the beta.13
   log line confirmed on Windows.
+  Update while the mod file is held open (as a running game would, opened
+  read-only with read sharing): the download worked, moving the folder
+  failed with "Access ... is denied"; the installed version stayed byte for
+  byte, no `.installing`/`.previous` left, "Time Updated" unchanged, so the
+  update is still offered. Found: the row said "Failed", but the end message
+  and the log counted it as installed. Fixed on `beta` for beta.14: a mod
+  that fails after its download counts as failed (harness: fails with the
+  old code, passes with the new).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

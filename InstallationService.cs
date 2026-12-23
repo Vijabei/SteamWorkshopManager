@@ -543,6 +543,16 @@ namespace WorkshopManager
 
                         await InstallModAsync(mod, result, cancellationToken);
                         statusChanged?.Invoke(mod);
+
+                        // Downloaded is not installed: copying into place can
+                        // still fail - a file the game holds open, say.
+                        if (mod.Status == WorkshopItemStatus.Failed)
+                        {
+                            result.Failed++;
+                            ReportProcessed(() => $"Installing failed for mod {mod.ModId}");
+                            continue;
+                        }
+
                         result.Installed++;
                         ReportProcessed(() => $"Installed {installProgress.ProcessedMods} of {installProgress.TotalMods} mods");
                     }
