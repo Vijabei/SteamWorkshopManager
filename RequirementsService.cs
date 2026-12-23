@@ -46,13 +46,19 @@ namespace WorkshopManager
         /// </summary>
         public static event Action<TimeSpan> WaitingForSteam;
 
+        // Steam's own cookies come and go in here as with any client; the
+        // app adds one of its own per page (see FetchPageAsync)
+        private static readonly CookieContainer cookies = new();
         private static readonly HttpClient http = CreateClient();
         private static readonly SemaphoreSlim gate = new(1, 1);
         private static DateTime lastRequestUtc = DateTime.MinValue;
 
         private static HttpClient CreateClient()
         {
-            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            var client = new HttpClient(new HttpClientHandler { CookieContainer = cookies })
+            {
+                Timeout = TimeSpan.FromSeconds(30)
+            };
 
             // Steam serves a stripped placeholder page to clients that do not
             // look like a browser, so a realistic User-Agent is required.
@@ -85,6 +91,15 @@ namespace WorkshopManager
         {
             var url = $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}";
 
+            // Mods marked as mature content show Steam's content warning in
+            // place of the page to anyone not signed in. Its "View Item"
+            // button does nothing but set this cookie for the item; set here,
+            // the page comes as it does after that click (Vijabei's decision,
+            // 2026-12-23: read such pages too). Removed again after the request,
+            // so the container does not fill up with one per mod.
+            var pageUri = new Uri("https://steamcommunity.com/sharedfiles/filedetails/");
+            var viewItem = new Cookie($"wants_mature_content_item_{id}", "1", "/sharedfiles/filedetails", "steamcommunity.com");
+
             // One request at a time across the app: the requirement check, the
             // gallery and the collection archive share Steam's limit. A wait
             // for a refusal holds the others back as well, which is the point.
@@ -97,7 +112,18 @@ namespace WorkshopManager
                     if (due > TimeSpan.Zero) await Task.Delay(due, cancellationToken);
                     lastRequestUtc = DateTime.UtcNow;
 
-                    using var response = await HttpCalls.Run(() => http.GetAsync(url, cancellationToken), cancellationToken);
+                    cookies.Add(viewItem);
+                    HttpResponseMessage sent;
+                    try
+                    {
+                        sent = await HttpCalls.Run(() => http.GetAsync(url, cancellationToken), cancellationToken);
+                    }
+                    finally
+                    {
+                        var added = cookies.GetCookies(pageUri)[viewItem.Name];
+                        if (added != null) added.Expired = true;
+                    }
+                    using var response = sent;
                     var refused = response.StatusCode == HttpStatusCode.TooManyRequests;
                     string html = null;
 

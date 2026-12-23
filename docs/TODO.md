@@ -380,10 +380,13 @@ session measured on disk.
   anyone not signed in. Five in a row would have stopped the check as a
   layout change. On `beta` for beta.15: recognised as ContentWarningException
   (own log message, not counted towards the stop); waits for Steam are now
-  logged. Open question for Vijabei: read such pages anyway? The "View Item"
-  button only sets the cookie wants_mature_content_item_<id>=1; with it the
-  page reads normally (tested from the container: requirement and 9 gallery
-  images found).
+  logged. Vijabei decided: 15 / 10 stays the default for 1.4.0, and such
+  pages are read anyway. The "View Item" button only sets the cookie
+  wants_mature_content_item_<id>=1; the page client now sends it for the
+  page it asks for (added before, expired after each request, so the
+  container does not fill up). Live from the container with the app's code:
+  3429790870 (1 requirement, 9 images), 3831390901 (4 images), P226 and VEF
+  as before; full live harness passed.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
