@@ -74,8 +74,9 @@ and what follows approval.
   `IPublishedFileService/GetDetails` answers required items (and very likely
   the gallery) for many mods per request, so large collections are checked
   in minutes. Each user would create their own key
-  (steamcommunity.com/dev/apikey - needs an account that has bought
-  something) and keep it in the local settings. Required DLC is not in that
+  (steamcommunity.com/dev/apikey - the docs ask for a Steam account and a
+  domain name; whether limited accounts are refused is not stated there)
+  and keep it in the local settings. Required DLC is not in that
   answer. Not tried: no key on the build machine. Decided 2026-12-21: not
   for 1.4.0, the candidate for after.
   Read 2026-12-23 in the Steamworks reference of `IPublishedFileService`
@@ -87,6 +88,16 @@ and what follows approval.
   takes ids, is not on that page. Nothing there for required DLC. The other
   methods (Delete, UpdateTags, bans ...) need a publisher key and are of no
   use here.
+  Checked 2026-12-23 against Steam itself (`ISteamWebAPIUtil/GetSupportedAPIList`
+  without a key): the only key-free Workshop methods are
+  `ISteamRemoteStorage/GetPublishedFileDetails` and `GetCollectionDetails`
+  (what the app uses - no requirements, no gallery) and
+  `IPublishedFileService/GetUserVoteSummary`. `IPublishedFileService/GetDetails`
+  without a key answers 401. Terms (steamcommunity.com/dev/apiterms, 2010):
+  100,000 calls per day per key; the key is "personal to you", to be kept
+  confidential and "not to share it with any third party". So the app must
+  never ship a key of its own - each user brings theirs, as an option.
+  OAuth tokens need a client id from Valve and are not self-serve.
 - **The new browse pages carry what the item pages carry, for 30 mods at
   once.** Since May 2026 they embed each listed mod's data as JSON: title,
   `children` (the required items) with `num_children`, previews, statistics.
