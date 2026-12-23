@@ -568,6 +568,16 @@ namespace WorkshopManager
             tabs.Invalidate();
         }
 
+        /// <summary>Tags of a column header the list is sorted by, so the header draws its arrow.</summary>
+        public const string SortedAscending = "sorted-ascending", SortedDescending = "sorted-descending";
+
+        /// <summary>Size of the sort arrow in a header: as wide as two of these, as high as one.</summary>
+        private static int ArrowSize => Math.Max(5, BoldFont.Height / 3);
+
+        /// <summary>The width a column needs to show its whole name with the sort arrow beside it.</summary>
+        public static int HeaderWidthWithArrow(string name) =>
+            TextRenderer.MeasureText(name, BoldFont).Width + 16 + ArrowSize * 2 + 6;
+
         /// <summary>
         /// Hooks owner drawing on a details ListView so header and rows follow
         /// the palette. WinForms draws both in system colours otherwise, which
@@ -592,8 +602,28 @@ namespace WorkshopManager
                 e.Graphics.DrawLine(separator, e.Bounds.Left, e.Bounds.Bottom - 1,
                     e.Bounds.Right, e.Bounds.Bottom - 1);
 
+                // A sorted column shows a small arrow at its right end; the
+                // name gives up that much room rather than being overdrawn
+                var textBounds = Rectangle.Inflate(e.Bounds, -8, 0);
+                var sorted = e.Header.Tag as string;
+                if (sorted == SortedAscending || sorted == SortedDescending)
+                {
+                    var size = ArrowSize;
+                    var x = e.Bounds.Right - 8 - size * 2;
+                    var y = e.Bounds.Top + (e.Bounds.Height - size) / 2;
+                    var arrow = sorted == SortedAscending
+                        ? new[] { new Point(x, y + size), new Point(x + size * 2, y + size), new Point(x + size, y) }
+                        : new[] { new Point(x, y), new Point(x + size * 2, y), new Point(x + size, y + size) };
+                    using var fill = new SolidBrush(Accent);
+                    var smoothing = e.Graphics.SmoothingMode;
+                    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    e.Graphics.FillPolygon(fill, arrow);
+                    e.Graphics.SmoothingMode = smoothing;
+                    textBounds.Width -= size * 2 + 6;
+                }
+
                 TextRenderer.DrawText(e.Graphics, e.Header.Text, BoldFont,
-                    Rectangle.Inflate(e.Bounds, -8, 0), TextDim,
+                    textBounds, TextDim,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
             };
 

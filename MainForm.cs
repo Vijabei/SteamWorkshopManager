@@ -77,6 +77,11 @@ namespace WorkshopManager
         private CheckBox skipInstalledCheckBox;
         private TextBox searchBox;
         private ListView modListView;
+
+        // Column the list is sorted by, -1 for the order of adding, and its
+        // direction
+        private int sortColumn = -1;
+        private bool sortDescending;
         private ModDetailPanel detailPanel;
         private ContextMenuStrip modContextMenu;
         private FlowLayoutPanel listButtonsPanel;
@@ -784,6 +789,14 @@ namespace WorkshopManager
             // The form's scaling covers bounds, margins and table rows, but
             // not column widths.
             foreach (ColumnHeader column in modListView.Columns) column.Width = Px(column.Width);
+
+            // Wide enough for each name with the sort arrow beside it, at
+            // any text size - "Game", "Mod ID" and "Updated" were cut short
+            foreach (ColumnHeader column in modListView.Columns)
+            {
+                column.Width = Math.Max(column.Width, Theme.HeaderWidthWithArrow(column.Text));
+            }
+            modListView.ColumnClick += SortByColumn;
             modListView.SelectedIndexChanged += ModListSelectionChanged;
             modListView.DoubleClick += (s, e) => OpenSelectedModInBrowser();
             modListView.KeyDown += (s, e) =>
@@ -2007,7 +2020,7 @@ namespace WorkshopManager
                 modListView.Items.Clear();
                 listViewItems.Clear();
 
-                foreach (var item in modItems)
+                foreach (var item in ModSort.Apply(modItems, sortColumn, sortDescending))
                 {
                     if (!item.Matches(filter)) continue;
 
@@ -2036,6 +2049,47 @@ namespace WorkshopManager
             if (!string.IsNullOrWhiteSpace(filter))
             {
                 UpdateStatus($"Showing {modListView.Items.Count} of {modItems.Count} mods");
+            }
+        }
+
+        /// <summary>
+        /// A click on a column header sorts the list by it; a second click on
+        /// the same header turns the order round. Only the list shown changes:
+        /// mods are still installed in the order they were added. The marked
+        /// mods stay marked.
+        /// </summary>
+        private void SortByColumn(object sender, ColumnClickEventArgs e)
+        {
+            if (e.Column == sortColumn) sortDescending = !sortDescending;
+            else
+            {
+                sortColumn = e.Column;
+                sortDescending = false;
+            }
+
+            // The header draws an arrow for this; see Theme.StyleListView
+            for (int i = 0; i < modListView.Columns.Count; i++)
+            {
+                modListView.Columns[i].Tag = i == sortColumn
+                    ? (sortDescending ? Theme.SortedDescending : Theme.SortedAscending)
+                    : null;
+            }
+            modListView.Invalidate(true);
+
+            var marked = modListView.SelectedItems.Cast<ListViewItem>()
+                .Select(lvi => lvi.Tag as WorkshopItem).Where(m => m != null).ToHashSet();
+            var focused = modListView.FocusedItem?.Tag as WorkshopItem;
+
+            RebuildModListView();
+
+            foreach (ListViewItem lvi in modListView.Items)
+            {
+                if (lvi.Tag is WorkshopItem mod && marked.Contains(mod)) lvi.Selected = true;
+            }
+            if (focused != null && listViewItems.TryGetValue(focused, out var again))
+            {
+                again.Focused = true;
+                again.EnsureVisible();
             }
         }
 

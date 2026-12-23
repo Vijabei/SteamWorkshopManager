@@ -407,6 +407,16 @@ session measured on disk.
   on Rechenkraft with a test window (temp folder, deleted after): list and
   text box dark with the theme alone; the rich text box stayed light until
   the frame was redrawn; "DarkMode_CFD" did not darken the text box.
+- **Cancel during a pause** confirmed with beta.15 - the last check before
+  RC1.
+- **Sortable columns (Vijabei, for RC1):** ModSort orders the list shown by
+  the clicked column (sizes/dates by value, ids by number, text ignoring
+  case, ties in the order of adding); a second click reverses; the header
+  draws a small accent-coloured triangle (column Tag). Install order is the
+  list's own order, untouched. Columns are made at least as wide as their
+  name plus arrow (measured at start, any text size). Harness: 8 sort
+  checks. Test window on Rechenkraft (deleted after): arrow drawn; "Game",
+  "Mod ID" and "Updated" were cut short until the measured minimum width.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
