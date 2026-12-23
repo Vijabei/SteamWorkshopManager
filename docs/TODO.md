@@ -436,7 +436,9 @@ session measured on disk.
   characters, 1,813 lines; the Log tab showed the same last line
   ("Library now holds 329 mods ...") - passed. Vijabei deletes the
   throwaway folder himself; its 282 library entries stay (library design,
-  roadmap). Found: "SteamCMD's record ... listed mods whose files are gone"
+  roadmap).
+- **1.4.0 RC2 published 2026-12-24** with the record fix. To check: a few
+  mods never downloaded before - no "SteamCMD's record ..." warning. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
