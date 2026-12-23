@@ -97,7 +97,7 @@ namespace WorkshopManager
                     if (due > TimeSpan.Zero) await Task.Delay(due, cancellationToken);
                     lastRequestUtc = DateTime.UtcNow;
 
-                    using var response = await http.GetAsync(url, cancellationToken);
+                    using var response = await HttpCalls.Run(() => http.GetAsync(url, cancellationToken), cancellationToken);
                     var refused = response.StatusCode == HttpStatusCode.TooManyRequests;
                     string html = null;
 

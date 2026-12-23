@@ -147,7 +147,7 @@ namespace WorkshopManager
                         File.GetLastWriteTimeUtc(file));
             }
 
-            using var response = await http.GetAsync(url, cancellationToken);
+            using var response = await HttpCalls.Run(() => http.GetAsync(url, cancellationToken), cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);

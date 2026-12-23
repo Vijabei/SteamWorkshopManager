@@ -218,7 +218,7 @@ namespace WorkshopManager
         internal static async Task<(byte[] Bytes, string Extension, DateTime? Uploaded, string OriginalName)> FetchOriginalAsync(
             string url, CancellationToken cancellationToken)
         {
-            using var response = await http.GetAsync(url, cancellationToken);
+            using var response = await HttpCalls.Run(() => http.GetAsync(url, cancellationToken), cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);

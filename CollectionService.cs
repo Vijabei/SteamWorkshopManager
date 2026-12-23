@@ -313,7 +313,7 @@ namespace WorkshopManager
             CancellationToken cancellationToken)
         {
             using var content = new FormUrlEncodedContent(form);
-            using var response = await http.PostAsync(url, content, cancellationToken);
+            using var response = await HttpCalls.Run(() => http.PostAsync(url, content, cancellationToken), cancellationToken);
             response.EnsureSuccessStatusCode();
             var text = await response.Content.ReadAsStringAsync(cancellationToken);
             return JObject.Parse(text);

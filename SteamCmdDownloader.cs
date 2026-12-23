@@ -29,7 +29,7 @@ namespace WorkshopManager
             {
                 using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
                 {
-                    var bytes = await http.GetByteArrayAsync(DownloadUrl, cancellationToken);
+                    var bytes = await HttpCalls.Run(() => http.GetByteArrayAsync(DownloadUrl, cancellationToken), cancellationToken);
                     await File.WriteAllBytesAsync(zipPath, bytes, cancellationToken);
                 }
 

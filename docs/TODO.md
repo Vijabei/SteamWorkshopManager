@@ -287,6 +287,17 @@ session measured on disk.
   "Check requirements" takes the marked mods if any are marked. Decide
   whether a selection should limit installing/archiving too, and how the
   button shows it (e.g. "Archive 6 selected").
+- **"Cancelled by user" without a click, beta.13:** archiving Misstall's
+  collection stopped 38 s after "Installing mod 3250588215 (Misstall's
+  Armory)" started its gallery, with "Installation was cancelled by user" -
+  no confirmation question, which a click on Cancel during a run asks first.
+  Cause: HttpClient reports its 30 s timeout as TaskCanceledException, and
+  every catch in the app rethrows OperationCanceledException as a cancel.
+  Fixed on `beta` for beta.14: all HTTP calls go through HttpCalls.Run, which
+  turns a timeout (token not cancelled) into a TimeoutException. Harness
+  with a server that accepts and never answers: old code threw
+  TaskCanceledException after 30 s, new code logs "did not answer in time",
+  keeps the image as missing and finishes.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

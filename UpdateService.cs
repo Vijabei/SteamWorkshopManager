@@ -127,14 +127,14 @@ namespace WorkshopManager
 
         private async Task<JObject> GetStableReleaseAsync(CancellationToken cancellationToken)
         {
-            using var response = await http.GetAsync(LatestReleaseUrl, cancellationToken);
+            using var response = await HttpCalls.Run(() => http.GetAsync(LatestReleaseUrl, cancellationToken), cancellationToken);
             response.EnsureSuccessStatusCode();
             return JObject.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
         }
 
         private async Task<JObject> FindNewestReleaseAsync(CancellationToken cancellationToken)
         {
-            using var response = await http.GetAsync(AllReleasesUrl, cancellationToken);
+            using var response = await HttpCalls.Run(() => http.GetAsync(AllReleasesUrl, cancellationToken), cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var releases = JArray.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
@@ -191,7 +191,7 @@ namespace WorkshopManager
             }
 
             status?.Report("Downloading update...");
-            var zipBytes = await http.GetByteArrayAsync(update.ZipDownloadUrl, cancellationToken);
+            var zipBytes = await HttpCalls.Run(() => http.GetByteArrayAsync(update.ZipDownloadUrl, cancellationToken), cancellationToken);
 
             status?.Report("Extracting update...");
             string tempExe = Path.Combine(Path.GetTempPath(), $"WorkshopManager_update_{Guid.NewGuid():N}.exe");
