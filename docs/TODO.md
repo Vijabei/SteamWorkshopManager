@@ -433,8 +433,10 @@ session measured on disk.
   into a throwaway folder: 282 installed, 12 failed (4 gone from the
   Workshop, logged as such; 8 not downloadable anonymously, among them 6 of
   game 4348910); a second run skipped all 282. Session log 184,860
-  characters, 1,813 lines - the Log tab check needs Vijabei's look at its
-  last line. Found: "SteamCMD's record ... listed mods whose files are gone"
+  characters, 1,813 lines; the Log tab showed the same last line
+  ("Library now holds 329 mods ...") - passed. Vijabei deletes the
+  throwaway folder himself; its 282 library entries stay (library design,
+  roadmap). Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
