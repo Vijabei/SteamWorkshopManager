@@ -423,6 +423,7 @@ session measured on disk.
   characters (Vijabei: important), drop-down lists, Windows scaling,
   Largest on 1080p, gallery warning, optional "mods" subfolder; after the
   release close #4 and write the roadmap.
+  Dark scroll bars and the smaller help icons confirmed with RC1.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
