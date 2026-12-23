@@ -223,6 +223,14 @@ session measured on disk.
   Windows language ("23.12.2026 16:19:14") unlike the other dates in the
   file; Vijabei decided on one form. On `beta` for beta.13:
   "2026-12-23 16:19:14", local time; harness checks it under de-DE and en-US.
+- **Browser module, beta.12:** subscription list of 183 mods over several
+  pages - Steam said 183, the app collected 183, so the 30-per-page
+  assumption holds; the open question from beta.7 is settled. Author list
+  (Mikethemic) gave "No workshop items were found" as expected (known gap),
+  "Open in workshop browser" and following a link in a description worked.
+  Seen in the log: "11 of 183 mod(s) declare some" with 170 left for later -
+  misleading; on `beta` for beta.13 it counts only checked mods (built, not
+  run: the line is written by the window, which needs Windows).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

@@ -1763,9 +1763,14 @@ namespace WorkshopManager
                 if (total.Refused) break;
             }
 
+            // Count only mods whose requirements are known: those left for
+            // later would make "11 of 183" read as if 172 needed nothing.
+            var known = mods.Count(m => m.RequirementsChecked);
             var found = mods.Count(m => m.RequirementsChecked && (m.RequiredMods.Count > 0 || m.RequiredDlc.Count > 0));
+            var unknown = mods.Count - known;
             logger.Info($"Requirements: {total.Fetched} looked up, {total.FromLibrary} known from the library, " +
-                        $"{total.Failed} not read; {found} of {mods.Count} mod(s) declare some");
+                        $"{total.Failed} not read; {found} of {known} checked mod(s) declare some" +
+                        (unknown > 0 ? $", {unknown} not checked yet" : ""));
             return total;
         }
 
