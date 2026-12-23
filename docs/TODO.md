@@ -267,6 +267,20 @@ session measured on disk.
   and the log counted it as installed. Fixed on `beta` for beta.14: a mod
   that fails after its download counts as failed (harness: fails with the
   old code, passes with the new).
+- **Linked collections that link each other, beta.13:** Vijabei added
+  "Misstall's Collection" (3333057815; links "Aliaile Race Collection" and
+  "My Race Mods", which link back) and kept only Aliaile: all 21 mods came.
+  Cause: the tree was read depth first, so "My Race Mods" ended up under
+  Aliaile and the window offered only Aliaile. Fixed on `beta` for beta.14:
+  a collection claims all its direct links before reading any of them.
+  Read with the app's code, old vs new: Bare Essentials (3146453018) offered
+  1 (choosing it: 272 mods) vs 2 (Graphics only: 147); MW Base (3202750749)
+  1 vs 3. For Misstall's the 21 stay right even now - Aliaile's 6 mods are
+  all in "My Race Mods", whose other 3 are in Misstall's own list; my pick
+  of that test collection was poor.
+- **After 1.4.0 (Vijabei):** put the linked-collection behaviour as a whole
+  to the test - what the window offers, how deep, overlaps between
+  collections, and where shared mods are filed.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

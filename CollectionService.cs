@@ -64,7 +64,7 @@ namespace WorkshopManager
             CancellationToken cancellationToken,
             IProgress<string> status = null)
         {
-            var visited = new HashSet<string>();
+            var visited = new HashSet<string> { workshopId };
             var root = await LoadNodeAsync(workshopId, visited, 0, cancellationToken, status);
             if (root == null) return null;
 
@@ -177,8 +177,9 @@ namespace WorkshopManager
             CancellationToken cancellationToken,
             IProgress<string> status)
         {
-            // Collections may link back to each other; each is read once
-            if (depth > MaxCollectionDepth || !visited.Add(collectionId)) return null;
+            // Collections may link back to each other; each is read once.
+            // The caller has already claimed this one in "visited".
+            if (depth > MaxCollectionDepth) return null;
 
             status?.Report($"Resolving collection {collectionId}...");
 
@@ -197,23 +198,32 @@ namespace WorkshopManager
 
             var node = new CollectionNode { Id = collectionId };
 
+            // A collection claims all of its direct links before any of them
+            // is read. Otherwise a link back from the first one would pull the
+            // second in as that one's own - and choosing the first would bring
+            // the second along, though the collection lists it directly.
+            var linkedIds = new List<string>();
             foreach (var child in children)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
                 var id = (string)child["publishedfileid"];
                 if (string.IsNullOrEmpty(id)) continue;
 
                 // filetype 2 marks a linked collection
                 if (((int?)child["filetype"] ?? 0) == 2)
                 {
-                    var linked = await LoadNodeAsync(id, visited, depth + 1, cancellationToken, status);
-                    if (linked != null) node.Linked.Add(linked);
+                    if (visited.Add(id)) linkedIds.Add(id);
                 }
                 else
                 {
                     node.ItemIds.Add(id);
                 }
+            }
+
+            foreach (var id in linkedIds)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var linked = await LoadNodeAsync(id, visited, depth + 1, cancellationToken, status);
+                if (linked != null) node.Linked.Add(linked);
             }
 
             return node;
