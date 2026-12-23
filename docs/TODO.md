@@ -417,6 +417,12 @@ session measured on disk.
   name plus arrow (measured at start, any text size). Harness: 8 sort
   checks. Test window on Rechenkraft (deleted after): arrow drawn; "Game",
   "Mod ID" and "Updated" were cut short until the measured minimum width.
+- **1.4.0 RC1 published 2026-12-23;** sorting confirmed by Vijabei. The
+  test list now opens with a compact "1.4.0 RC1 - offene Punkte": dark
+  scroll bars, smaller help icons, light theme look, Log tab past 32,767
+  characters (Vijabei: important), drop-down lists, Windows scaling,
+  Largest on 1080p, gallery warning, optional "mods" subfolder; after the
+  release close #4 and write the roadmap.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
