@@ -98,6 +98,16 @@ and what follows approval.
   confidential and "not to share it with any third party". So the app must
   never ship a key of its own - each user brings theirs, as an option.
   OAuth tokens need a client id from Valve and are not self-serve.
+  Official docs read 2026-12-23: `IPublishedFileService/GetDetails` is not
+  documented on partner.steamgames.com (neither on the interface page nor
+  in the index); its parameters would come from `GetSupportedAPIList` called
+  with a key. The `ISteamRemoteStorage` page documents the two key-free
+  methods by their requests only (no response fields, no item limit). The
+  Steamworks client SDK (`ISteamUGC`) has what we want - `SetReturnChildren`,
+  `SetReturnAdditionalPreviews`, `GetAppDependencies` (required DLC, "soft
+  dependencies that are shown on the web") - but it runs inside a Steam app
+  through `SteamUGC()`, not in a third-party tool. No Steam connector, plugin
+  or MCP server in the Claude directories (checked the same day).
 - **The new browse pages carry what the item pages carry, for 30 mods at
   once.** Since May 2026 they embed each listed mod's data as JSON: title,
   `children` (the required items) with `num_children`, previews, statistics.
