@@ -249,6 +249,10 @@ session measured on disk.
   no `.previous`/`.installing`, and wrote "Installation Date: 2026-12-23
   18:07:55" (new form confirmed). The new summary line appeared as "0 of 1
   checked mod(s) declare some".
+  After a restart the list was empty (lists are not stored, by design);
+  P226 added again showed "Installed" at once, found through the info file
+  beside its folder. Open for the roadmap: keep the lists across a restart?
+  (Not stored on purpose so far, so no old list gets installed by mistake.)
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
