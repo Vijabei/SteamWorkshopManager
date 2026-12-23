@@ -1178,14 +1178,20 @@ namespace WorkshopManager
             // requirements come with it and are recorded below as well.
             if (gallery != null) await CompleteGalleryAsync(mod, location, result, cancellationToken, reportStart);
 
-            // Requirements learned since the file was written
+            // Requirements learned since the file was written, or required
+            // mods renamed since - the file would otherwise keep a name the
+            // mod's author dropped long ago.
             var onDisk = ReadInfoFile(location.InfoPath);
-            if (mod.RequirementsChecked && onDisk != null && !onDisk.RequirementsChecked)
+            if (mod.RequirementsChecked && onDisk != null &&
+                (!onDisk.RequirementsChecked || !RequirementLines(onDisk).SequenceEqual(RequirementLines(mod))))
             {
+                var learned = !onDisk.RequirementsChecked;
                 UpdateInfoLines(location.InfoPath,
                     new[] { "Requirements Checked", "Requires Mod", "Requires DLC" },
                     RequirementLines(mod), layout.WorkshopDates);
-                logger.Info($"Recorded the requirements of installed mod {mod.ModId} in its info file");
+                logger.Info(learned
+                    ? $"Recorded the requirements of installed mod {mod.ModId} in its info file"
+                    : $"Updated the requirements of installed mod {mod.ModId} in its info file");
             }
         }
 

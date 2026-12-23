@@ -207,6 +207,13 @@ session measured on disk.
   ("Requirements Checked: no", Harmony line removed), archived again: VEF
   skipped, requirements recorded, description byte for byte the same (all
   123 CRLF kept), both file dates unchanged - the beta.11 fix holds.
+- **"Load installed library" still showed "Mangled ..."** with beta.11, and
+  *Check requirements* did not change it: names were refreshed only during
+  a check, and library mods count as checked. Fixed on `beta` for beta.12:
+  loading the library and *Check requirements* refresh the names (one Web
+  API request) and save them to the library; the next run rewrites info
+  files whose requirement lines differ. Harness: stale name replaced,
+  description and date kept, no rewrite once the names match.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

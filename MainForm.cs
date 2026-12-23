@@ -1319,7 +1319,7 @@ namespace WorkshopManager
         /// from its mod_&lt;id&gt;.info file. Works entirely offline and also
         /// lists mods whose Workshop page no longer exists.
         /// </summary>
-        private void LoadInstalledLibrary(object sender, EventArgs e)
+        private async void LoadInstalledLibrary(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(targetDirBox.Text))
             {
@@ -1353,6 +1353,12 @@ namespace WorkshopManager
                         $"({installed.Count - recovered.Count} from the library, " +
                         $"{recovered.Count} from info files on disk)");
             AddItemsToList(installed);
+
+            // Stored names of required mods can be years old; one quick
+            // request brings them up to date.
+            UpdateStatus("Updating the names of required mods...");
+            await RefreshRequirementNamesAsync(installed.Where(m => m.RequiredMods.Count > 0).ToList(), CancellationToken.None);
+            UpdateStatus("Ready");
         }
 
         /// <summary>
@@ -1407,6 +1413,10 @@ namespace WorkshopManager
                     ModListSelectionChanged(null, EventArgs.Empty);
                 }
             }
+
+            // Mods checked earlier keep the names of that day; refresh them
+            var checkedBefore = targets.Where(m => m.RequirementsChecked && !pending.Contains(m) && m.RequiredMods.Count > 0).ToList();
+            if (checkedBefore.Count > 0) await RefreshRequirementNamesAsync(checkedBefore, CancellationToken.None);
 
             await ReportRequirementsAsync(targets, outcome);
         }
@@ -1591,6 +1601,7 @@ namespace WorkshopManager
                     .Where(d => d.TimeUpdated > 0 && !string.IsNullOrWhiteSpace(d.Title))
                     .ToDictionary(d => d.ModId, d => d.Title);
 
+                var renamedMods = new List<WorkshopItem>();
                 foreach (var mod in mods)
                 {
                     var renamed = false;
@@ -1602,7 +1613,19 @@ namespace WorkshopManager
                             renamed = true;
                         }
                     }
-                    if (renamed) UpdateListViewItem(mod);
+                    if (renamed)
+                    {
+                        UpdateListViewItem(mod);
+                        renamedMods.Add(mod);
+                    }
+                }
+
+                // The library keeps the new names, so they do not come back
+                // with the next load; info files follow with the next run.
+                if (renamedMods.Count > 0)
+                {
+                    RememberRequirements(renamedMods);
+                    logger.Info($"Brought the names of required mods up to date for {renamedMods.Count} mod(s)");
                 }
             }
             catch (OperationCanceledException)
