@@ -107,13 +107,11 @@ namespace WorkshopManager
                     dated.Add(link);
                 }
 
-                if (layout.PreviewImage)
-                {
-                    await SaveImagesAsync(node, directory, cancellationToken);
-                }
-
                 // The text files say what the Workshop says, so they carry its
-                // dates; the pictures keep their upload dates.
+                // dates; the pictures keep their upload dates. Dated before
+                // the pictures are fetched: that can mean waiting out Steam for
+                // minutes, and a run stopped meanwhile must not leave the text
+                // files with today's date.
                 if (layout.WorkshopDates && node.TimeUpdated > 0)
                 {
                     var updated = DateTimeOffset.FromUnixTimeSeconds(node.TimeUpdated).UtcDateTime;
@@ -126,6 +124,11 @@ namespace WorkshopManager
                         File.SetCreationTimeUtc(file, created);
                         File.SetLastWriteTimeUtc(file, updated);
                     }
+                }
+
+                if (layout.PreviewImage)
+                {
+                    await SaveImagesAsync(node, directory, cancellationToken);
                 }
 
                 logger.Info($"Archived the details of collection {node.Id} ({node.Title})");

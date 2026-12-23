@@ -772,20 +772,28 @@ namespace WorkshopManager
 
         private async Task InstallModAsync(WorkshopItem mod, InstallationResult result, CancellationToken cancellationToken)
         {
+            // Known outside the try, so a cancelled run can still record a
+            // mod whose files are already in place (see the catch below)
+            InstallLocation location = null;
+            GalleryRecord previousGallery = null;
+            string gameTarget = null;
+            string installedTo = null;
+            var infoWritten = false;
+
             try
             {
                 logger.Info($"Installing mod {mod.ModId} ({mod.Title})...");
 
                 string sourceDir = Path.Combine(WorkshopContentBase, mod.AppId, mod.ModId);
-                string gameTarget = ResolveTargetDir(layout, targetDir, mod.AppId);
+                gameTarget = ResolveTargetDir(layout, targetDir, mod.AppId);
 
-                var location = PlanLocation(layout, targetDir, mod, index);
+                location = PlanLocation(layout, targetDir, mod, index);
                 Directory.CreateDirectory(location.BaseDir);
 
                 // Read before the folder is replaced: the info file may sit inside it
                 // Kept even with the gallery option off now, so the record of
                 // what an earlier run saved is not lost on an update.
-                var previousGallery = layout.IsArchive ? GalleryRecord.FromInfoFile(location.InfoPath) : null;
+                previousGallery = layout.IsArchive ? GalleryRecord.FromInfoFile(location.InfoPath) : null;
 
                 // Some games (e.g. mods shipping a "mods" folder) expect the
                 // folder contents merged into the target; everything else is
@@ -796,8 +804,6 @@ namespace WorkshopManager
 
                 // Merged mods have no folder of their own to hold the info file
                 if (merged) location.InfoInside = false;
-
-                string installedTo = null;
 
                 await Task.Run(() =>
                 {
@@ -834,6 +840,7 @@ namespace WorkshopManager
                 }
 
                 await WriteInfoFileAsync(location, mod, layout.WorkshopDates, galleryRecord, cancellationToken);
+                infoWritten = true;
                 index.Record(gameTarget, location);
 
                 if (installedTo != null && layout.WorkshopDates)
@@ -855,12 +862,43 @@ namespace WorkshopManager
             }
             catch (OperationCanceledException)
             {
+                // Stopped after the mod's files were put in place - while its
+                // gallery was being fetched, say. Without an info file the
+                // next run would take the folder for someone else's and
+                // archive the mod a second time beside it. Recorded as it
+                // stands instead: the next run sees it installed and fetches
+                // only the gallery images still missing.
+                if (installedTo != null && !infoWritten) RecordStoppedInstall(mod, location, gameTarget, previousGallery);
                 throw;
             }
             catch (Exception ex)
             {
                 mod.Status = WorkshopItemStatus.Failed;
                 logger.Error($"Error installing mod {mod.ModId}: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Writes the info file of a mod whose files are in place but whose
+        /// run was stopped before it was finished. The gallery record is the
+        /// one from before the run, or none: images saved meanwhile are taken
+        /// over by their numbers on the next run, as for archives from before
+        /// the record existed.
+        /// </summary>
+        private void RecordStoppedInstall(WorkshopItem mod, InstallLocation location, string gameTarget,
+            GalleryRecord previousGallery)
+        {
+            try
+            {
+                WriteInfoFileAsync(location, mod, layout.WorkshopDates, previousGallery, CancellationToken.None)
+                    .GetAwaiter().GetResult();
+                index.Record(gameTarget, location);
+                logger.Warning($"Mod {mod.ModId} was stopped after its files were in place; recorded as installed, " +
+                               "the next run completes what is missing");
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"Mod {mod.ModId} was stopped after its files were in place, and could not be recorded: {ex.Message}");
             }
         }
 

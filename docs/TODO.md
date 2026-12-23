@@ -298,6 +298,22 @@ session measured on disk.
   with a server that accepts and never answers: old code threw
   TaskCanceledException after 30 s, new code logs "did not answer in time",
   keeps the image as missing and finishes.
+- **Collection folders, beta.13 (Misstall's + Solar's):** both collections
+  side by side; each with `collection_<id>.info`, preview, background and
+  link, text files on the Workshop date, pictures on their upload date;
+  "[Aliaile Race Collection]" as a subfolder with its own details and its 6
+  mods; requirements (Harmony, HAR, VEF, Facial Animation) filed into the
+  collection folder of the mod that needs them; "21 installed, 11 skipped,
+  0 failed". Found: (1) "Misstall's Armory" twice - the run stopped by the
+  timeout after the files were in place, before the info file; the next run
+  took the folder for a foreign one and archived "Misstall's Armory
+  [3250588215]" beside it. Fixed on `beta` for beta.14: a stopped mod whose
+  files are in place gets its info file before the run stops (harness:
+  old code makes "[884461846]" beside, new code recognises it and fetches
+  the 4 images). (2) Collection text files dated only after the pictures,
+  so during a 7-minute Steam wait they showed today's date (seen at 19:22,
+  right at 19:29); now dated first (harness: stopped during the pictures,
+  old code leaves today's date, new code the Workshop date).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
