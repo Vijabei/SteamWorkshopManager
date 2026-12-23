@@ -12,3 +12,4 @@ workshopmanager_settings.json
 .vs/
 *.user
 publish*/
+tools/webapi-probe/output/

@@ -108,6 +108,15 @@ and what follows approval.
   dependencies that are shown on the web") - but it runs inside a Steam app
   through `SteamUGC()`, not in a third-party tool. No Steam connector, plugin
   or MCP server in the Claude directories (checked the same day).
+  Probe: `tools/webapi-probe/Check-GetDetails.ps1` (PowerShell, runs on
+  Windows as it is). With the user's own key - from STEAM_WEBAPI_KEY or asked
+  for hidden, sent only in the `x-webapi-key` header - it lists the
+  parameters of GetDetails and QueryFiles from `GetSupportedAPIList`, calls
+  GetDetails for VEF, P226, Oshkosh and Milira Race with every optional part,
+  prints children, previews and all field names, checks them against the
+  Workshop pages and saves the answers (no key in them) in `output/`. Run here
+  only with a dummy key: the list came back key-free only and GetDetails
+  answered 401, as expected; the key appeared in no output.
 - **The new browse pages carry what the item pages carry, for 30 mods at
   once.** Since May 2026 they embed each listed mod's data as JSON: title,
   `children` (the required items) with `num_children`, previews, statistics.
