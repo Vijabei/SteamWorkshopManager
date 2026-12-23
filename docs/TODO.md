@@ -231,6 +231,12 @@ session measured on disk.
   Seen in the log: "11 of 183 mod(s) declare some" with 170 left for later -
   misleading; on `beta` for beta.13 it counts only checked mods (built, not
   run: the line is written by the window, which needs Windows).
+- **Subscriptions per page:** Vijabei noticed Steam offers 10/20/30 per
+  page (`numperpage` in the address). The collector counted pages for 30 but
+  fetched with the size on screen: 70 of 183 at 10, 140 at 20 (reproduced
+  with the old script in Node against a fake 183-item list). Fixed on `beta`
+  for beta.13: every page fetched with 30; the same Node test finds 183 at
+  10, 20, 30, no size given, and starting from page 3 or 7.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

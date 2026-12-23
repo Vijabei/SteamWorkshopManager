@@ -1159,12 +1159,20 @@ namespace WorkshopManager
             if (nums.length) totalPages = Math.ceil(Math.max(...nums) / 30);
         }
 
+        // Steam lets the reader pick 10, 20 or 30 per page and keeps the
+        // choice in the address. The page count above assumes 30, so every
+        // page is fetched with 30 - the one on screen included, unless it
+        // already shows 30, or a smaller choice would leave items out.
+        const perPage = 30;
         const ids = new Set(parseIds(document));
         const url = new URL(location.href);
+        const shown = new URL(location.href).searchParams;
+        const shownPerPage = Number(shown.get('numperpage') || perPage);
+        url.searchParams.set('numperpage', String(perPage));
 
         for (let p = 1; p <= totalPages; p++) {
-            const current = new URL(location.href).searchParams.get('p') || '1';
-            if (String(p) === current) continue;
+            const current = shown.get('p') || '1';
+            if (String(p) === current && shownPerPage === perPage) continue;
             url.searchParams.set('p', String(p));
             const resp = await fetch(url.toString(), { credentials: 'same-origin' });
             const doc = new DOMParser().parseFromString(await resp.text(), 'text/html');
