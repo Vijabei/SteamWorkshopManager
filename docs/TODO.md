@@ -391,6 +391,10 @@ session measured on disk.
   commented (confirmed on Windows, ships with 1.4.0), closed as completed
   and locked as resolved. Still open: #5 (narrow window and minimise not
   checked yet), #4 (feedback thread until 1.4.0), #8 and #9 (roadmap).
+- **Help icons, beta.15 (Vijabei):** work and look right; a little too big.
+  On `beta` for beta.16 / 1.4.0 RC1: 0.8 instead of 1.05 of the text line,
+  the "i" a little larger within the circle so it stays legible. Built;
+  needs a look on Windows.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

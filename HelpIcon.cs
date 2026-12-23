@@ -42,7 +42,9 @@ namespace WorkshopManager
             AccessibleName = $"Help: {title}";
             AccessibleDescription = text;
 
-            var side = (int)Math.Round(Theme.BaseFont.Height * 1.05);
+            // A little smaller than the text line (Vijabei, beta.15: a touch
+            // too big) - a hint beside the setting, not a button of its own
+            var side = (int)Math.Round(Theme.BaseFont.Height * 0.8);
             Size = new Size(side, side);
 
             // Windows does not wrap tooltips on its own
@@ -68,7 +70,7 @@ namespace WorkshopManager
 
             using (var pen = new Pen(color, stroke)) g.DrawEllipse(pen, circle);
 
-            using var font = new Font("Segoe UI", Height * 0.48f, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var font = new Font("Segoe UI", Height * 0.55f, FontStyle.Bold, GraphicsUnit.Pixel);
             using var brush = new SolidBrush(color);
             using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             g.DrawString("i", font, brush, circle, format);
