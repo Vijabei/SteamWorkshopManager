@@ -176,6 +176,7 @@ namespace WorkshopManager
         {
             BackColor = Theme.Surface;
             preview.BackColor = Theme.SurfaceAlt;
+            Theme.ThemeScrollBars(descriptionBox);
             titleLabel.ForeColor = Theme.Text;
             metaLabel.ForeColor = Theme.TextDim;
             requirementsLabel.ForeColor = requirementsCaution ? Theme.Warning : Theme.TextDim;

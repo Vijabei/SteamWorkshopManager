@@ -205,6 +205,49 @@ namespace WorkshopManager
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool ShowScrollBar(IntPtr hwnd, int bar, bool show);
 
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED
+        private const uint RedrawFrameOnly = 0x0001 | 0x0002 | 0x0004 | 0x0020;
+
+        private static readonly HashSet<Control> scrollThemed = new();
+
+        /// <summary>
+        /// Gives a control's scroll bars the colours of the mode. Windows draws
+        /// them itself, in light grey, even on a dark list; from Windows 10
+        /// 1809 on its dark variant can be asked for. Older systems ignore
+        /// it and keep the light ones. Applied again when the handle is
+        /// recreated, and on every theme switch through Apply.
+        /// </summary>
+        public static void ThemeScrollBars(Control control)
+        {
+            void Set()
+            {
+                try
+                {
+                    // null restores the system's own look in light mode
+                    SetWindowTheme(control.Handle, Mode == ThemeMode.Dark ? "DarkMode_Explorer" : null, null);
+
+                    // A rich text box draws its scroll bars into its frame and
+                    // keeps the old ones until the frame is redrawn (tested on
+                    // Windows 11: without this its bar stayed light)
+                    SetWindowPos(control.Handle, IntPtr.Zero, 0, 0, 0, 0, RedrawFrameOnly);
+                }
+                catch
+                {
+                    // Cosmetic only
+                }
+            }
+
+            if (control.IsHandleCreated) Set();
+            if (scrollThemed.Add(control)) control.HandleCreated += (s, e) => Set();
+        }
+
         private const int DwmwaUseImmersiveDarkMode = 20;
         private const int SbHorz = 0;
 
@@ -255,6 +298,7 @@ namespace WorkshopManager
                     textBox.ForeColor = Text;
                     textBox.BorderStyle = BorderStyle.FixedSingle;
                     if (textBox is HintTextBox hint) hint.HintColor = TextDim;
+                    if (textBox.Multiline) ThemeScrollBars(textBox);
                     break;
 
                 // Deliberately left at the system FlatStyle: a flat check box
@@ -276,6 +320,7 @@ namespace WorkshopManager
                     listView.BackColor = SurfaceAlt;
                     listView.ForeColor = Text;
                     listView.BorderStyle = BorderStyle.None;
+                    ThemeScrollBars(listView);
                     break;
 
                 case ComboBox combo:
