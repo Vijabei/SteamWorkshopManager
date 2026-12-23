@@ -243,6 +243,12 @@ session measured on disk.
   mod and a collection, the quick view (button stays inactive) and
   back/forward behaved as expected. The canary watches item pages; when
   Steam moves those to the new design, it is the first to notice.
+- **Install mode, beta.13:** P226 with "Time Updated" lowered by one and a
+  stray file in its folder: the update check reported it without adding it
+  again; the install removed the stray file, restored "Time Updated", left
+  no `.previous`/`.installing`, and wrote "Installation Date: 2026-12-23
+  18:07:55" (new form confirmed). The new summary line appeared as "0 of 1
+  checked mod(s) declare some".
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
