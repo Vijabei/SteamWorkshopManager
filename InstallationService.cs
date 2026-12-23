@@ -705,12 +705,28 @@ namespace WorkshopManager
                 var record = Path.Combine(workshopDir, $"appworkshop_{game.Key}.acf");
                 if (!File.Exists(record)) continue;
 
-                var anyMissing = game.Any(m =>
+                // Only a mod the record lists as there, while its files are
+                // gone, makes SteamCMD skip it. A mod about to be downloaded
+                // for the first time has no files either, but is not in the
+                // record - checking for missing files alone threw the record
+                // away before every batch, with a warning that was not true.
+                string listed;
+                try
                 {
+                    listed = File.ReadAllText(record);
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                var anyStale = game.Any(m =>
+                {
+                    if (listed.IndexOf($"\"{m.ModId}\"", StringComparison.Ordinal) < 0) return false;
                     var dir = Path.Combine(workshopDir, "content", game.Key, m.ModId);
                     return !Directory.Exists(dir) || !Directory.EnumerateFileSystemEntries(dir).Any();
                 });
-                if (!anyMissing) continue;
+                if (!anyStale) continue;
 
                 try
                 {

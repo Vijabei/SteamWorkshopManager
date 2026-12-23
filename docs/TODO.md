@@ -429,6 +429,16 @@ session measured on disk.
   Windows scaling 125/150/200 % dropped (Vijabei: whoever sees a problem
   opens an issue). Left before 1.4.0: the Log tab past 32,767 characters;
   optional: a mod with its own "mods" subfolder.
+- **Log test, RC1:** subscription list (294 mods, several games) installed
+  into a throwaway folder: 282 installed, 12 failed (4 gone from the
+  Workshop, logged as such; 8 not downloadable anonymously, among them 6 of
+  game 4348910); a second run skipped all 282. Session log 184,860
+  characters, 1,813 lines - the Log tab check needs Vijabei's look at its
+  last line. Found: "SteamCMD's record ... listed mods whose files are gone"
+  24 times - ForgetStaleWorkshopState removed the record whenever a mod of
+  the batch had no files, which is true of every mod about to be downloaded.
+  Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
+  old code fails the "new mods" case, new code passes all three).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
