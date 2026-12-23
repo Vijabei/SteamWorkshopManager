@@ -191,6 +191,16 @@ session measured on disk.
   file's creation date was set to its modification date (the app restored
   one date into both fields). Fixed on `beta`: both dates are kept. Only
   Windows can show creation dates - to check with beta.11.
+- **beta.11, same afternoon:** an update of P226 with "Clean up workshop
+  files" on and the stale `appworkshop_4000.acf` from beta.10 still there:
+  noticed and removed, P226 really downloaded (6 s), "1 installed, 0
+  failed", the `.acf` gone after the cleanup; `99 - test.jpg` kept its
+  creation date; info file with "Gallery Dates". Refusal simulated (image 02
+  removed, marked missing with an unreachable address): the end message
+  offered "Try again now?", "Yes" retried only that image and said "Still
+  incomplete"; with the real address back, the next run fetched image 02,
+  identical to the kept copy, all dates kept. A genuine 429 could not be
+  provoked on purpose.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
