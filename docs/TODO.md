@@ -281,6 +281,12 @@ session measured on disk.
 - **After 1.4.0 (Vijabei):** put the linked-collection behaviour as a whole
   to the test - what the window offers, how deep, overlaps between
   collections, and where shared mods are filed.
+- **After 1.4.0 (Vijabei): selection in the mod list.** He marked the
+  Aliaile mods and pressed "Archive Mods"; all mods in the list were
+  archived. "Install/Archive Mods" always take the whole list, while
+  "Check requirements" takes the marked mods if any are marked. Decide
+  whether a selection should limit installing/archiving too, and how the
+  button shows it (e.g. "Archive 6 selected").
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
