@@ -183,6 +183,14 @@ session measured on disk.
   lists mods without files is removed. Harness: a fake SteamCMD that lies
   while the record exists - first run and a second run after cleanup both
   install.
+- Update test, run again after removing `appworkshop_4000.acf` by hand:
+  installed without error; all four images and the extra file
+  `99 - test.jpg` kept (no image downloaded again), no `.previous` or
+  `.installing` left, mod folder and info file on 2017-03-16 05:21:30 UTC,
+  "Time Updated" back to 1489641690, gallery record intact. Found: the extra
+  file's creation date was set to its modification date (the app restored
+  one date into both fields). Fixed on `beta`: both dates are kept. Only
+  Windows can show creation dates - to check with beta.11.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

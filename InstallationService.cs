@@ -837,7 +837,7 @@ namespace WorkshopManager
                     ApplyWorkshopDates(installedTo, mod);
 
                     if (preview.Path != null) ImageCache.StampDate(preview.Path, preview.Uploaded);
-                    foreach (var (file, date) in galleryDates) ImageCache.StampDate(file, date);
+                    RestoreFileDates(galleryDates);
                 }
 
                 mod.Status = WorkshopItemStatus.Installed;
@@ -1070,17 +1070,39 @@ namespace WorkshopManager
             File.SetLastWriteTimeUtc(infoPath, written);
         }
 
-        /// <summary>Files directly in a folder with their modification date; empty if the folder is not there.</summary>
-        private static List<(string File, DateTime? Date)> FileDates(string directory)
+        /// <summary>
+        /// Files directly in a folder with both their dates; empty if the
+        /// folder is not there. Both, because a file someone put there
+        /// themselves has a creation date of its own - put back as it was,
+        /// not set to the modification date.
+        /// </summary>
+        private static List<(string File, DateTime Created, DateTime Modified)> FileDates(string directory)
         {
-            var dates = new List<(string, DateTime?)>();
+            var dates = new List<(string, DateTime, DateTime)>();
             if (!Directory.Exists(directory)) return dates;
 
             foreach (var file in Directory.EnumerateFiles(directory))
             {
-                dates.Add((file, File.GetLastWriteTimeUtc(file)));
+                dates.Add((file, File.GetCreationTimeUtc(file), File.GetLastWriteTimeUtc(file)));
             }
             return dates;
+        }
+
+        /// <summary>Puts dates taken with FileDates back; a file that cannot be touched keeps what it has.</summary>
+        private static void RestoreFileDates(IEnumerable<(string File, DateTime Created, DateTime Modified)> dates)
+        {
+            foreach (var (file, created, modified) in dates)
+            {
+                try
+                {
+                    File.SetCreationTimeUtc(file, created);
+                    File.SetLastWriteTimeUtc(file, modified);
+                }
+                catch (Exception)
+                {
+                    // A date is not worth failing an installation over
+                }
+            }
         }
 
         private static void CountGallery(GalleryRecord record, InstallationResult result)
