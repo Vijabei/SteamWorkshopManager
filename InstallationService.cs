@@ -987,7 +987,9 @@ namespace WorkshopManager
                 foreach (var line in gallery.ToInfoLines()) Line(line);
             }
             Line($"Written By: Workshop Manager {UpdateService.GetCurrentVersion()}");
-            if (!workshopDates) Line($"Installation Date: {DateTime.Now}");
+            // Local time, in the same form as the other dates in the file -
+            // not in the form of the Windows language setting
+            if (!workshopDates) Line($"Installation Date: {DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)}");
             Line("");
             Line("# Description");
             text.Append(mod.Description);

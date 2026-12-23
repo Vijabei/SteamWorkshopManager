@@ -217,6 +217,12 @@ session measured on disk.
   Confirmed with beta.12 on Windows the same day: loading the library
   logged "Brought the names of required mods up to date for 17 mod(s)";
   `library.json` went from 17 "Mangled" lines to none and was saved at once.
+- **Install mode, beta.12:** P226 installed into an emptied test folder:
+  "Installation Date" present, info file beside the folder `884461846`, no
+  gallery lines, file dated at the installation. The date followed the
+  Windows language ("23.12.2026 16:19:14") unlike the other dates in the
+  file; Vijabei decided on one form. On `beta` for beta.13:
+  "2026-12-23 16:19:14", local time; harness checks it under de-DE and en-US.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
