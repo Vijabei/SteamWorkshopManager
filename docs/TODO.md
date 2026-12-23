@@ -357,6 +357,10 @@ session measured on disk.
   Harness: every icon has a text and none is unused; tooltips wrap at 70
   characters without losing a word. Needs a look on Windows (all text sizes,
   both themes).
+- **More of the list, confirmed by Vijabei (beta.14):** mode switch locked
+  during a run, end message comes to the front, progress bar fills, status
+  text not cut, every settings tab names its mode, text sizes fit everywhere
+  (1440p). Something caught his eye in the dark theme - being clarified.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
