@@ -589,6 +589,92 @@ namespace WorkshopManager
             // when the vertical scroll bar appears, without the control resizing.
             listView.ClientSizeChanged += (s, e) => StretchLastColumn(listView);
             listView.ColumnWidthChanged += (s, e) => StretchLastColumn(listView);
+
+            // Stretching leaves a few pixels free, and while a column is being
+            // dragged the free part grows; Windows paints it in its own bright
+            // colour. The header is a window of its own, so it is painted over
+            // from there, every time after Windows has painted it.
+            if (listView.IsHandleCreated) HeaderFiller.Attach(listView);
+            listView.HandleCreated += (s, e) => HeaderFiller.Attach(listView);
+        }
+
+        /// <summary>
+        /// Paints the part of a list's header right of the last column in the
+        /// palette's colours. Listens to the header window itself: drawing
+        /// from the list was overwritten each time the header repainted.
+        /// </summary>
+        private sealed class HeaderFiller : NativeWindow
+        {
+            private const int LvmGetHeader = 0x101F;
+            private const int HdmGetItemCount = 0x1200;
+            private const int HdmGetItemRect = 0x1207;
+            private const int WmPaint = 0x000F;
+            private const int WmEraseBkgnd = 0x0014;
+
+            [StructLayout(LayoutKind.Sequential)]
+            private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+            [DllImport("user32.dll")]
+            private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
+
+            [DllImport("user32.dll")]
+            private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, ref NativeRect lParam);
+
+            private readonly ListView owner;
+
+            private HeaderFiller(ListView owner) => this.owner = owner;
+
+            public static void Attach(ListView listView)
+            {
+                try
+                {
+                    var header = SendMessage(listView.Handle, LvmGetHeader, IntPtr.Zero, IntPtr.Zero);
+                    if (header == IntPtr.Zero) return;
+                    var filler = new HeaderFiller(listView);
+                    filler.AssignHandle(header);
+                    listView.HandleDestroyed += (s, e) => filler.ReleaseHandle();
+                }
+                catch
+                {
+                    // Cosmetic only - a bright strip is no reason to fail
+                }
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if (m.Msg is WmPaint or WmEraseBkgnd) PaintFree();
+            }
+
+            private void PaintFree()
+            {
+                try
+                {
+                    var count = (int)SendMessage(Handle, HdmGetItemCount, IntPtr.Zero, IntPtr.Zero);
+                    var right = 0;
+                    if (count > 0)
+                    {
+                        var last = new NativeRect();
+                        // The last column on screen; columns are never reordered here
+                        SendMessage(Handle, HdmGetItemRect, (IntPtr)(count - 1), ref last);
+                        right = last.Right;
+                    }
+
+                    using var g = Graphics.FromHwnd(Handle);
+                    var bounds = Rectangle.Truncate(g.VisibleClipBounds);
+                    if (right >= bounds.Right) return;
+
+                    var free = new Rectangle(right, 0, bounds.Right - right, bounds.Height);
+                    using var background = new SolidBrush(Surface);
+                    g.FillRectangle(background, free);
+                    using var line = new Pen(Border);
+                    g.DrawLine(line, free.Left, free.Bottom - 1, free.Right, free.Bottom - 1);
+                }
+                catch
+                {
+                    // Cosmetic only
+                }
+            }
         }
     }
 }

@@ -360,7 +360,14 @@ session measured on disk.
 - **More of the list, confirmed by Vijabei (beta.14):** mode switch locked
   during a run, end message comes to the front, progress bar fills, status
   text not cut, every settings tab names its mode, text sizes fit everywhere
-  (1440p). Something caught his eye in the dark theme - being clarified.
+  (1440p), Ctrl+Tab switches tabs. Dark theme: right of the "Requires"
+  header a white strip - the 4 px the stretched last column leaves free,
+  wider while a column is being dragged; the header is a native window and
+  repainted it in system colours. On `beta` for beta.15: HeaderFiller
+  subclasses the header window and paints the free part after every
+  WM_PAINT. Checked on Rechenkraft with a small test window built from the
+  same class (temp folder, not the app): without it the strip is white,
+  with it dark, also after a column is narrowed.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
