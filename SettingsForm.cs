@@ -157,7 +157,7 @@ namespace WorkshopManager
             row++;
 
             AddRow(34);
-            steamCmdState = new Label { Dock = DockStyle.Fill, Font = Theme.SmallFont, Margin = new Padding(3, 0, 3, 0) };
+            steamCmdState = new Label { UseMnemonic = false, Dock = DockStyle.Fill, Font = Theme.SmallFont, Margin = new Padding(3, 0, 3, 0) };
             var getSteamCmd = new Button { Text = "Download it for me", Dock = DockStyle.Fill, Margin = new Padding(3) };
             getSteamCmd.Click += DownloadSteamCmd;
             layout.Controls.Add(steamCmdState, 1, row);
@@ -354,6 +354,7 @@ namespace WorkshopManager
             AddRow(46);
             var libraryInfo = new Label
             {
+                UseMnemonic = false, // shows titles and addresses, which may hold "&"
                 Dock = DockStyle.Fill,
                 Font = Theme.SmallFont,
                 Text = $"{library.Count} mods recorded\n{library.FilePath}",

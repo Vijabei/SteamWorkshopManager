@@ -68,6 +68,7 @@ namespace WorkshopManager
 
             titleLabel = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Dock = DockStyle.Fill,
                 Font = Theme.TitleFont,
                 ForeColor = Theme.Text,
@@ -76,6 +77,7 @@ namespace WorkshopManager
 
             metaLabel = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Dock = DockStyle.Fill,
                 Font = Theme.SmallFont,
                 ForeColor = Theme.TextDim,
@@ -84,6 +86,7 @@ namespace WorkshopManager
 
             statusLabel = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Dock = DockStyle.Fill,
                 Font = Theme.BoldFont,
                 ForeColor = Theme.Accent,
@@ -94,6 +97,7 @@ namespace WorkshopManager
             // to its workshop page.
             requirementsLabel = new LinkLabel
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Dock = DockStyle.Fill,
                 Font = Theme.SmallFont,
                 ForeColor = Theme.TextDim,
@@ -148,6 +152,7 @@ namespace WorkshopManager
 
             emptyHint = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Dock = DockStyle.Fill,
                 Text = "Select a mod to see its preview, description and requirements.",
                 ForeColor = Theme.TextDim,

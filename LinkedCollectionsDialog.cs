@@ -51,6 +51,7 @@ namespace WorkshopManager
 
             var intro = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = $"\"{name}\" has {Count(root.ItemIds.Count)} of its own and links to " +
                        $"{root.Linked.Count} other collection{(root.Linked.Count == 1 ? "" : "s")}. " +
                        "Which of them should be added as well?",
@@ -80,6 +81,7 @@ namespace WorkshopManager
 
                 var box = new CheckBox
                 {
+                    UseMnemonic = false, // Steam titles may hold "&"
                     Text = text,
                     Checked = true,
                     AutoSize = true,
@@ -92,6 +94,7 @@ namespace WorkshopManager
 
             var note = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = collectionFolders
                     ? $"Each checked collection goes into a subfolder of \"{name}\", " +
                       "named in brackets - for example [" +

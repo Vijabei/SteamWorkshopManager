@@ -645,6 +645,7 @@ namespace WorkshopManager
 
             browserStatusLabel = new Label
             {
+                UseMnemonic = false, // shows titles and addresses, which may hold "&"
                 Text = "Browse the Steam Workshop; collections and subscription pages can be imported directly.",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -881,6 +882,7 @@ namespace WorkshopManager
 
             statusLabel = new Label
             {
+                UseMnemonic = false, // shows titles and addresses, which may hold "&"
                 Text = "Ready",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,

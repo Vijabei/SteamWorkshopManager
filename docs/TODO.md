@@ -322,6 +322,12 @@ session measured on disk.
   locked file. On `beta` for beta.15: the message tells download failures
   from mods that could not be put in place (new count FailedAfterDownload;
   harness checks the count, the wording is built but needs Windows).
+- **Bare Essentials Pack, beta.14:** the window offered both linked
+  collections (131 and 210 mods) - the beta.14 fix holds on Windows. Seen in
+  the screenshot: "Graphics  UI Upgrade Pack" - WinForms hid the "&" as a
+  mnemonic. On `beta` for beta.15: UseMnemonic = false on every label and
+  checkbox that can show Steam text or addresses (dialogs, detail pane,
+  messages, status lines, settings). Built; needs a look on Windows.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

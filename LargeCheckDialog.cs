@@ -68,6 +68,7 @@ namespace WorkshopManager
 
             layout.Controls.Add(new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = $"The requirements of {pages} mods have to be read from their Workshop pages. " +
                        "Steam answers about 20 pages in a row and then refuses further requests for a " +
                        "while - longer the more it is pushed.",
@@ -78,6 +79,7 @@ namespace WorkshopManager
 
             layout.Controls.Add(new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = "All at once: one page after another. When Steam refuses, the app waits and " +
                        "continues - after the first 20 pages, about 20 more per quarter of an hour.\n\n" +
                        $"In steps of {stepSize}: a pause of {pauseMinutes} minute{(pauseMinutes == 1 ? "" : "s")} after every " +
@@ -92,6 +94,7 @@ namespace WorkshopManager
 
             rememberBox = new CheckBox
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = "Remember my choice (change it under Settings → Downloading)",
                 AutoSize = true,
                 Margin = new Padding(0, 10, 0, 0)

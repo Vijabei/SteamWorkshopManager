@@ -156,6 +156,7 @@ namespace WorkshopManager
 
             var heading = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = string.IsNullOrEmpty(caption) ? "" : caption,
                 Font = Theme.BoldFont,
                 AutoSize = true,
@@ -167,6 +168,7 @@ namespace WorkshopManager
 
             var message = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = text ?? "",
                 Font = Theme.BaseFont,
                 AutoSize = true,

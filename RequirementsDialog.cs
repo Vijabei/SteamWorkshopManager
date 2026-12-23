@@ -67,6 +67,7 @@ namespace WorkshopManager
 
             var intro = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = $"{Count(needs.Count, "mod")} in your list require" + (needs.Count == 1 ? "s" : "") +
                        " something that is not in it" +
                        (missingMods > 0 ? $": {Count(missingMods, "mod")}" : "") +
@@ -98,6 +99,7 @@ namespace WorkshopManager
 
                 table.Controls.Add(new Label
                 {
+                    UseMnemonic = false, // Steam titles may hold "&"
                     Text = string.IsNullOrWhiteSpace(mod.Title) ? $"Mod {mod.ModId}" : mod.Title,
                     AutoSize = true,
                     MaximumSize = new Size(280, 0),
@@ -106,6 +108,7 @@ namespace WorkshopManager
 
                 table.Controls.Add(new Label
                 {
+                    UseMnemonic = false, // Steam titles may hold "&"
                     Text = "requires",
                     AutoSize = true,
                     Font = Theme.SmallFont,
@@ -125,6 +128,7 @@ namespace WorkshopManager
                 {
                     var box = new CheckBox
                     {
+                        UseMnemonic = false, // Steam titles may hold "&"
                         Text = Describe(requirement),
                         Checked = true,
                         AutoSize = true,
@@ -147,6 +151,7 @@ namespace WorkshopManager
                 {
                     right.Controls.Add(new Label
                     {
+                        UseMnemonic = false, // Steam titles may hold "&"
                         Text = $"DLC: {Describe(requirement)} - must be owned on Steam",
                         AutoSize = true,
                         Margin = new Padding(21, 3, 3, 3)
@@ -164,6 +169,7 @@ namespace WorkshopManager
 
             var note = new Label
             {
+                UseMnemonic = false, // Steam titles may hold "&"
                 Text = ScopeNote,
                 Font = Theme.SmallFont,
                 AutoSize = true,
