@@ -155,7 +155,7 @@ and what follows approval.
   scheduled workflows from the default branch only, so
   `.github/workflows/workshop-canary.yml` begins with the merge of 1.4.0.
 
-## Tested on Vijabei's computer through Remote Control (2026-12-23, beta.10)
+## Tested on Vijabei's computer through Remote Control (2026-12-23, beta.10; fixes released in beta.11 the same day)
 
 The session was attached to `B:\Workshop ModManager`; Vijabei clicked, the
 session measured on disk.
