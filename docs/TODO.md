@@ -237,6 +237,8 @@ session measured on disk.
   with the old script in Node against a fake 183-item list). Fixed on `beta`
   for beta.13: every page fetched with 30; the same Node test finds 183 at
   10, 20, 30, no size given, and starting from page 3 or 7.
+  Confirmed with beta.13 on Windows: the subscription list collected with
+  "Per page: 10" gave 183 mods (13 from the library + 170 left for later).
 - **New Workshop design, beta.12:** so far only the per-game overview
   (`steamcommunity.com/app/<appid>/workshop/`) and the quick view use it;
   "Home", item pages and collection pages are still the old design. Adding a
