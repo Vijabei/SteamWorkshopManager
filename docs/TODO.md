@@ -78,6 +78,15 @@ and what follows approval.
   something) and keep it in the local settings. Required DLC is not in that
   answer. Not tried: no key on the build machine. Decided 2026-12-21: not
   for 1.4.0, the candidate for after.
+  Read 2026-12-23 in the Steamworks reference of `IPublishedFileService`
+  (partner.steamgames.com/doc/webapi/ipublishedfileservice): `QueryFiles`
+  takes a normal key (no publisher key named) and offers `return_children`
+  (required items), `return_previews` (gallery) and `child_publishedfileid`
+  ("find all items that reference the given item" - the reverse
+  requirement), but no list of ids; at most 1000 results. `GetDetails`, which
+  takes ids, is not on that page. Nothing there for required DLC. The other
+  methods (Delete, UpdateTags, bans ...) need a publisher key and are of no
+  use here.
 - **The new browse pages carry what the item pages carry, for 30 mods at
   once.** Since May 2026 they embed each listed mod's data as JSON: title,
   `children` (the required items) with `num_children`, previews, statistics.
