@@ -33,6 +33,13 @@ namespace WorkshopManager
         public int Skipped { get; set; }
         public int Failed { get; set; }
 
+        /// <summary>
+        /// Of the failed ones, those that were downloaded but could not be
+        /// put in place - a file the game holds open, a folder without write
+        /// access. A Steam login does not help with those.
+        /// </summary>
+        public int FailedAfterDownload { get; set; }
+
         /// <summary>Gallery images that could not be saved and are worth another try.</summary>
         public int GalleryImagesMissing { get; set; }
 
@@ -549,6 +556,7 @@ namespace WorkshopManager
                         if (mod.Status == WorkshopItemStatus.Failed)
                         {
                             result.Failed++;
+                            result.FailedAfterDownload++;
                             ReportProcessed(() => $"Installing failed for mod {mod.ModId}");
                             continue;
                         }

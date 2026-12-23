@@ -314,6 +314,14 @@ session measured on disk.
   so during a 7-minute Steam wait they showed today's date (seen at 19:22,
   right at 19:29); now dated first (harness: stopped during the pictures,
   old code leaves today's date, new code the Workshop date).
+- **Locked file, beta.14 (archive, P226):** "Archived: 0, Failed: 1", row
+  red, log "0 installed, 0 skipped, 1 failed"; the mod file byte for byte
+  the same, gallery of 4 kept, folder on the Workshop date, no leftovers,
+  update still offered - the beta.14 count fix holds on Windows. The message
+  still said "Failed items may require a Steam login", which does not fit a
+  locked file. On `beta` for beta.15: the message tells download failures
+  from mods that could not be put in place (new count FailedAfterDownload;
+  harness checks the count, the wording is built but needs Windows).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

@@ -2544,7 +2544,15 @@ namespace WorkshopManager
                     $"{(mode == AppMode.Archive ? "Archiving" : "Installation")} finished.\n\n" +
                     $"{(mode == AppMode.Archive ? "Archived" : "Installed")}: {result.Installed}\n" +
                     $"Skipped (already installed): {result.Skipped}\nFailed: {result.Failed}" +
-                    (result.Failed > 0 ? "\n\nSee the Log tab for details. Failed items may require a Steam login." : "");
+                    (result.Failed > 0 ? "\n\nSee the Log tab for details." : "") +
+                    // A download that fails may need a login; a mod that could
+                    // not be put in place needs its files free and writable
+                    (result.Failed > result.FailedAfterDownload
+                        ? " Mods that could not be downloaded may require a Steam login." : "") +
+                    (result.FailedAfterDownload > 0
+                        ? $" {result.FailedAfterDownload} mod(s) were downloaded but could not be put in place - " +
+                          "is the game running, or a file of the mod open? The previous version stays as it was."
+                        : "");
                 var title = mode == AppMode.Archive ? "Archiving finished" : "Installation finished";
 
                 if (result.GalleryModsIncomplete == 0)
