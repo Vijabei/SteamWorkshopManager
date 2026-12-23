@@ -967,12 +967,26 @@ namespace WorkshopManager
             var created = File.GetCreationTimeUtc(infoPath);
             var written = File.GetLastWriteTimeUtc(infoPath);
 
-            var lines = File.ReadAllLines(infoPath).ToList();
-            var description = lines.FindIndex(l => l.StartsWith("# Description", StringComparison.OrdinalIgnoreCase));
-            var headerEnd = description < 0 ? lines.Count : description;
+            // Only the header is touched. The description is kept byte for
+            // byte as Steam delivered it - with its "\r\n" line endings, which
+            // splitting it into lines and joining them again used to drop.
+            var text = File.ReadAllText(infoPath);
+            int descriptionStart;
+            if (text.StartsWith("# Description", StringComparison.OrdinalIgnoreCase))
+            {
+                descriptionStart = 0;
+            }
+            else
+            {
+                var at = text.IndexOf("\n# Description", StringComparison.OrdinalIgnoreCase);
+                descriptionStart = at < 0 ? text.Length : at + 1;
+            }
+
+            var lines = text.Substring(0, descriptionStart).Split('\n').ToList();
+            var tail = text.Substring(descriptionStart);
 
             int insertAt = -1;
-            for (int i = headerEnd - 1; i >= 0; i--)
+            for (int i = lines.Count - 1; i >= 0; i--)
             {
                 var separator = lines[i].IndexOf(':');
                 if (separator < 0) continue;
@@ -981,22 +995,22 @@ namespace WorkshopManager
                 if (!keys.Any(k => k.Equals(key, StringComparison.OrdinalIgnoreCase))) continue;
 
                 lines.RemoveAt(i);
-                headerEnd--;
                 insertAt = i;
             }
 
             if (insertAt < 0)
             {
-                // Before the blank line that separates the description
-                insertAt = headerEnd;
-                while (insertAt > 0 && lines[insertAt - 1].Length == 0) insertAt--;
+                // Before the blank line(s) that separate the description,
+                // and before the empty piece a final "\n" leaves
+                insertAt = lines.Count;
+                while (insertAt > 0 && lines[insertAt - 1].TrimEnd('\r').Length == 0) insertAt--;
             }
 
             lines.InsertRange(insertAt, newLines);
 
-            // Written in place, as the app writes info files: "\n" endings,
-            // and no new file that would change the folder's date.
-            File.WriteAllText(infoPath, string.Join("\n", lines) + (description < 0 ? "\n" : ""));
+            // Written in place, as the app writes info files: "\n" endings in
+            // the header, and no new file that would change the folder's date.
+            File.WriteAllText(infoPath, string.Join("\n", lines) + tail);
 
             if (!keepDates) return;
             File.SetCreationTimeUtc(infoPath, created);

@@ -155,6 +155,26 @@ and what follows approval.
   scheduled workflows from the default branch only, so
   `.github/workflows/workshop-canary.yml` begins with the merge of 1.4.0.
 
+## Tested on Vijabei's computer through Remote Control (2026-12-23, beta.10)
+
+The session was attached to `B:\Workshop ModManager`; Vijabei clicked, the
+session measured on disk.
+
+- P226 (884461846) archived with the gallery: 4 images, sizes equal to the
+  Web API's; mod folder, info file and link dated 2017-03-16 05:21:30 UTC.
+  Images 03/04 dated 2017-03-16 05:28; images 01/02 dated 2025-04-24 10:44 -
+  the date Steam's image server sends for those two, the same two it sends
+  no file name for. Open: keep, note the source, or fall back to the
+  Workshop date when an image date lies after the last update.
+- Image 03 deleted (gallery folder date put back, as after a refusal by
+  Steam), archived again: only image 03 came back, identical hash and dates,
+  every other file untouched, log "1 image(s) saved now".
+- Found: the info file came back 9 bytes shorter - rewriting it turned the
+  description's "\r\n" into "\n". Fixed on `beta` (only the header is
+  rewritten), harness-tested; comes with beta.11.
+- Seen in passing: Garry's Mod legacy addons arrive as
+  `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
+
 ## "Load installed library" and the install run (found 2026-12-21, to look at closely)
 
 Vijabei loaded the library with the install folder set to
