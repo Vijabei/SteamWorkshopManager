@@ -117,6 +117,27 @@ and what follows approval.
   Workshop pages and saves the answers (no key in them) in `output/`. Run here
   only with a dummy key: the list came back key-free only and GetDetails
   answered 401, as expected; the key appeared in no output.
+  **Run by Vijabei with his own key, 2026-12-23** (answers in the session,
+  not in the repo):
+  - `GetDetails` answered all four mods in one request. `children` matched
+    the Required items of every page: VEF -> Harmony 2009463077, Oshkosh ->
+    that DAMN Library 3171167894, Milira Race -> 839005762 and 2988801276
+    (the page lists the same two). Children carry ids only, no names.
+  - `previews` matched the galleries: P226's four images with the same URLs
+    the page parser finds, plus each image's original file name and size -
+    better than the page, where the CDN sends no name for two of the four.
+    Oshkosh: 21 images and one `preview_type` 2 with an `external_reference`
+    (not an image). VEF has no gallery and no `previews` field.
+  - No field for required DLC. Milira Race needs Royalty and Biotech (its
+    page lists them); the answer says nothing about it.
+  - Steam's method list for the key: GetDetails parameters as used;
+    `QueryFiles` can filter by required DLC (`appids_required_for_use`) but
+    does not return it; `GetUserFiles` lists a user's files by SteamID with
+    `return_children` / `return_previews` - the clean way to GSUser43's "all
+    mods of an author". No dependency method.
+  - Not seen: how many ids one GetDetails call takes, and the daily limit in
+    practice. Authors under "Created by" (several people) are page-only; the
+    API names the publishing account.
 - **The new browse pages carry what the item pages carry, for 30 mods at
   once.** Since May 2026 they embed each listed mod's data as JSON: title,
   `children` (the required items) with `num_children`, previews, statistics.

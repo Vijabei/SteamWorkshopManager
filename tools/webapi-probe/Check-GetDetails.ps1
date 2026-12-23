@@ -39,7 +39,7 @@ param(
         '2023507013',   # Vanilla Expanded Framework (RimWorld): requires Harmony 2009463077
         '884461846',    # Solar's GDCW P226 (Garry's Mod): 4 gallery images, no requirement
         '2566953935',   # '86 Oshkosh P19A (Project Zomboid): requires that DAMN Library 3171167894
-        '3256974620'    # Milira Race (RimWorld): requires the DLCs Royalty and Biotech only
+        '3256974620'    # Milira Race (RimWorld): requires 839005762 and 2988801276, and the DLCs Royalty and Biotech
     ),
     [string]$OutDir
 )
@@ -159,7 +159,7 @@ if ($details) {
     if ($byId['2023507013']) { Check (@($byId['2023507013'].children | Where-Object { $_.publishedfileid -eq '2009463077' }).Count -eq 1) 'VEF lists Harmony (2009463077) as a child' }
     if ($byId['884461846'])  { Check (@($byId['884461846'].previews | Where-Object { $_.preview_type -eq 0 }).Count -ge 4) 'P226 has its 4 gallery images as image previews' }
     if ($byId['2566953935']) { Check (@($byId['2566953935'].children | Where-Object { $_.publishedfileid -eq '3171167894' }).Count -eq 1) 'Oshkosh lists that DAMN Library (3171167894) as a child' }
-    if ($byId['3256974620']) { Check (@($byId['3256974620'].children).Count -eq 0) 'Milira Race lists no child (it needs DLC only)' }
+    if ($byId['3256974620']) { Check (@($byId['3256974620'].children | Where-Object { $_.publishedfileid -in @('839005762', '2988801276') }).Count -eq 2) 'Milira Race lists Humanoid Alien Races and Ancot Library as children' }
 }
 
 # --- 3. A dependency method, if Steam offers one -------------------------------
@@ -171,7 +171,7 @@ if ($dependencyMethod) {
     if ($answer) { Write-Host ('  ' + ($answer | ConvertTo-Json -Depth 6 -Compress)) }
 }
 else {
-    Write-Host '  No dependency method listed for this key. Milira Race needs Royalty and Biotech;'
+    Write-Host '  No dependency method listed for this key. Milira Race also needs Royalty and Biotech;'
     Write-Host '  see above whether GetDetails shows them in any field.'
 }
 
