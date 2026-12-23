@@ -368,6 +368,22 @@ session measured on disk.
   WM_PAINT. Checked on Rechenkraft with a small test window built from the
   same class (temp folder, not the app): without it the strip is white,
   with it dark, also after a column is narrowed.
+- **Stepped check, beta.14 (replaces the "PZ 42" item):** 98 mods, steps of
+  15, 10 minutes apart. Start 20:38:55, last page 21:42:00 - 7 steps and 6
+  pauses, which is the whole time, so Steam did not refuse once (waits were
+  not logged yet; the duration shows none). 97 looked up, 7 from the
+  library, 2 not read. Decision for 1.4.0: keep 15 / 10 as the default
+  (pending Vijabei's word).
+  The 2 not read (3429790870 "Tomb's Player Body Overhaul", 3831390901
+  "Readable HottieZ ...") were logged as "not in the layout this version
+  reads". Cause: Steam's mature-content warning in place of the page for
+  anyone not signed in. Five in a row would have stopped the check as a
+  layout change. On `beta` for beta.15: recognised as ContentWarningException
+  (own log message, not counted towards the stop); waits for Steam are now
+  logged. Open question for Vijabei: read such pages anyway? The "View Item"
+  button only sets the cookie wants_mature_content_item_<id>=1; with it the
+  page reads normally (tested from the container: requirement and 9 gallery
+  images found).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

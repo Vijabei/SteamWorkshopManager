@@ -57,6 +57,16 @@ namespace WorkshopManager
     }
 
     /// <summary>
+    /// Steam showed its content warning ("This item contains content you have
+    /// asked not to see") in place of the page. Not a changed layout: it must
+    /// not count towards the stop for unreadable pages.
+    /// </summary>
+    public class ContentWarningException : Exception
+    {
+        public ContentWarningException(string message) : base(message) { }
+    }
+
+    /// <summary>
     /// Reads a Workshop item page. Kept free of anything but the page text,
     /// so the daily check against live Steam (tests/WorkshopCanary) runs
     /// exactly this code.
@@ -123,6 +133,14 @@ namespace WorkshopManager
         /// it with status 429, but an error page served as 200 is caught here
         /// as well.
         /// </summary>
+        /// <summary>
+        /// True for Steam's content warning in place of an item page - shown
+        /// to anyone not signed in for items marked as mature content.
+        /// </summary>
+        public static bool IsContentWarningPage(string html) =>
+            !string.IsNullOrEmpty(html) &&
+            html.IndexOf("contentcheck_header", StringComparison.Ordinal) >= 0;
+
         public static bool IsRateLimitPage(string html) =>
             !string.IsNullOrEmpty(html) &&
             html.IndexOf("made too many requests recently", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -136,6 +154,11 @@ namespace WorkshopManager
         {
             if (!IsRecognised(html))
             {
+                if (IsContentWarningPage(html))
+                {
+                    throw new ContentWarningException(
+                        "Steam shows a content warning (mature content) in place of the Workshop page");
+                }
                 throw new UnrecognisedPageException(
                     "The Workshop page is not in the layout this version reads - Steam may have changed it");
             }

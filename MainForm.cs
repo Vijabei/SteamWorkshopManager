@@ -119,10 +119,15 @@ namespace WorkshopManager
 
                 // A refusal by Steam is waited out, not given up on. Say so,
                 // or the check looks stuck for a minute.
-                RequirementsService.WaitingForSteam += wait => UpdateStatus(
-                    "Steam is limiting requests - waiting " +
-                    (wait.TotalMinutes >= 2 ? $"{(int)wait.TotalMinutes} minutes" : $"{(int)wait.TotalSeconds} seconds") +
-                    ", then continuing. Cancel stops.");
+                RequirementsService.WaitingForSteam += wait =>
+                {
+                    var length = wait.TotalMinutes >= 2 ? $"{(int)wait.TotalMinutes} minutes" : $"{(int)wait.TotalSeconds} seconds";
+                    UpdateStatus($"Steam is limiting requests - waiting {length}, then continuing. Cancel stops.");
+
+                    // In the log as well: whether the pause between steps is
+                    // long enough can only be judged from the waits it needed
+                    logger?.Warning($"Steam refused a Workshop page (too many requests); waiting {length}");
+                };
                 ApplyTheme();
                 ResumeLayout(false);
                 PerformLayout();
