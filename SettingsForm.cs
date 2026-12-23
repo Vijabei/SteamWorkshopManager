@@ -68,7 +68,7 @@ namespace WorkshopManager
             // Tall enough for the longest pages, Downloading and the archive
             // options. One long scrolling page was cut off at the bottom on
             // smaller screens.
-            ClientSize = new Size(700, 720);
+            ClientSize = new Size(740, 720);   // 740: room for the help icons
 
             // One tab per topic; each page is a table of rows
             var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
@@ -97,7 +97,10 @@ namespace WorkshopManager
                     Padding = new Padding(14),
                     AutoScroll = true   // only a fallback, for very large text
                 };
-                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+                // Names grow with the text size, and the help icon sits
+                // beside them; the column grows along instead of cutting them
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,
+                    (float)Math.Round(150 * Theme.TextScale) + Theme.BaseFont.Height + 8));
                 layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
                 layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
                 row = 0;
@@ -116,6 +119,21 @@ namespace WorkshopManager
             }
 
             void AddRow(int height = 36) => layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+
+            // A field's name with its help icon beside it, in the first column
+            void Field(string text, string help)
+            {
+                var cell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+                cell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                cell.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                cell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+                cell.Controls.Add(FieldLabel(text), 0, 0);
+                cell.Controls.Add(HelpIcon.For(help), 1, 0);
+                layout.Controls.Add(cell, 0, row);
+            }
+
+            // A check box's help icon, in the first column left of it
+            void BoxHelp(string help) => layout.Controls.Add(HelpIcon.For(help), 0, row);
 
             // A heading inside a page, with one line on what the section is
             // about - for pages that hold two different things.
@@ -151,7 +169,7 @@ namespace WorkshopManager
             steamCmdBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(3), Text = settings.SteamCmdPath };
             var browseSteamCmd = new Button { Text = "Browse...", Dock = DockStyle.Fill, Margin = new Padding(3) };
             browseSteamCmd.Click += BrowseSteamCmd;
-            layout.Controls.Add(FieldLabel("SteamCMD:"), 0, row);
+            Field("SteamCMD:", "steamcmd");
             layout.Controls.Add(steamCmdBox, 1, row);
             layout.Controls.Add(browseSteamCmd, 2, row);
             row++;
@@ -168,7 +186,7 @@ namespace WorkshopManager
             installFolderBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(3), Text = settings.LastTargetDirectory };
             var browseFolder = new Button { Text = "Browse...", Dock = DockStyle.Fill, Margin = new Padding(3) };
             browseFolder.Click += BrowseInstallFolder;
-            layout.Controls.Add(FieldLabel("Install folder:"), 0, row);
+            Field("Install folder:", "installFolder");
             layout.Controls.Add(installFolderBox, 1, row);
             layout.Controls.Add(browseFolder, 2, row);
             row++;
@@ -185,14 +203,14 @@ namespace WorkshopManager
 
             AddRow();
             batchSize = Spinner(1, 200, settings.BatchSize);
-            layout.Controls.Add(FieldLabel("Mods per batch:"), 0, row);
+            Field("Mods per batch:", "batchSize");
             layout.Controls.Add(batchSize, 1, row);
             layout.Controls.Add(Hint("Per SteamCMD run; smaller\nis slower, more reliable"), 2, row);
             row++;
 
             AddRow();
             retries = Spinner(0, 10, settings.MaxRetries);
-            layout.Controls.Add(FieldLabel("Retries:"), 0, row);
+            Field("Retries:", "retries");
             layout.Controls.Add(retries, 1, row);
             row++;
 
@@ -204,6 +222,7 @@ namespace WorkshopManager
                 Dock = DockStyle.Fill,
                 Margin = new Padding(3, 0, 3, 0)
             };
+            BoxHelp("cleanup");
             layout.Controls.Add(cleanupBox, 1, row);
             layout.SetColumnSpan(cleanupBox, 2);
             row++;
@@ -216,6 +235,7 @@ namespace WorkshopManager
                 Dock = DockStyle.Fill,
                 Margin = new Padding(3, 0, 3, 0)
             };
+            BoxHelp("skipInstalled");
             layout.Controls.Add(skipInstalledBox, 1, row);
             layout.SetColumnSpan(skipInstalledBox, 2);
             row++;
@@ -228,20 +248,20 @@ namespace WorkshopManager
             largeCheckCombo = Choice("Ask each time", "All at once", "In steps");
             var largeCheck = Array.IndexOf(LargeCheckValues, settings.LargeRequirementCheck ?? "Ask");
             largeCheckCombo.SelectedIndex = largeCheck >= 0 ? largeCheck : 0;
-            layout.Controls.Add(FieldLabel("More than 20 mods:"), 0, row);
+            Field("More than 20 mods:", "largeCheck");
             layout.Controls.Add(largeCheckCombo, 1, row);
             row++;
 
             AddRow();
             stepSize = Spinner(5, 20, settings.RequirementStepSize);
-            layout.Controls.Add(FieldLabel("Mods per step:"), 0, row);
+            Field("Mods per step:", "stepSize");
             layout.Controls.Add(stepSize, 1, row);
             layout.Controls.Add(Hint("At most 20; Steam\nrefuses above that"), 2, row);
             row++;
 
             AddRow();
             stepPause = Spinner(1, 30, settings.RequirementStepPauseMinutes);
-            layout.Controls.Add(FieldLabel("Pause (minutes):"), 0, row);
+            Field("Pause (minutes):", "stepPause");
             layout.Controls.Add(stepPause, 1, row);
             layout.Controls.Add(Hint("Between two steps;\nan estimate - adjust it"), 2, row);
             row++;
@@ -260,7 +280,7 @@ namespace WorkshopManager
             archiveFolderBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(3), Text = settings.ArchiveDirectory };
             var browseArchive = new Button { Text = "Browse...", Dock = DockStyle.Fill, Margin = new Padding(3) };
             browseArchive.Click += BrowseArchiveFolder;
-            layout.Controls.Add(FieldLabel("Archive folder:"), 0, row);
+            Field("Archive folder:", "archiveFolder");
             layout.Controls.Add(archiveFolderBox, 1, row);
             layout.Controls.Add(browseArchive, 2, row);
             row++;
@@ -268,15 +288,15 @@ namespace WorkshopManager
             AddRow();
             folderNamingCombo = Choice("Mod title", "Workshop ID");
             folderNamingCombo.SelectedItem = archive.FoldersByTitle ? "Mod title" : "Workshop ID";
-            layout.Controls.Add(FieldLabel("Folder names:"), 0, row);
+            Field("Folder names:", "folderNames");
             layout.Controls.Add(folderNamingCombo, 1, row);
             layout.Controls.Add(Hint("Games need the ID:\nsee mod_<id>.info"), 2, row);
             row++;
 
-            workshopDatesBox = ArchiveOption("Date files by when the mod was published, not downloaded", archive.WorkshopDates);
-            previewImageBox = ArchiveOption("Save the preview image into each mod folder", archive.PreviewImage);
+            workshopDatesBox = ArchiveOption("Date files by when the mod was published, not downloaded", archive.WorkshopDates, "workshopDates");
+            previewImageBox = ArchiveOption("Save the preview image into each mod folder", archive.PreviewImage, "previewImage");
 
-            galleryBox = ArchiveOption("Save the other gallery images of the Workshop page", archive.Gallery);
+            galleryBox = ArchiveOption("Save the other gallery images of the Workshop page", archive.Gallery, "gallery");
             galleryBox.CheckedChanged += ConfirmGallery;
 
             AddRow(40);
@@ -288,13 +308,14 @@ namespace WorkshopManager
             layout.SetColumnSpan(galleryWarning, 2);
             row++;
 
-            workshopLinkBox = ArchiveOption("Add a link to the Workshop page to each mod folder", archive.WorkshopLink);
-            infoInsideBox = ArchiveOption("Keep the mod info file inside the mod folder", archive.InfoInside);
-            collectionFoldersBox = ArchiveOption("Put a collection's mods into a folder named after it, with its details", archive.CollectionFolders);
+            workshopLinkBox = ArchiveOption("Add a link to the Workshop page to each mod folder", archive.WorkshopLink, "workshopLink");
+            infoInsideBox = ArchiveOption("Keep the mod info file inside the mod folder", archive.InfoInside, "infoInside");
+            collectionFoldersBox = ArchiveOption("Put a collection's mods into a folder named after it, with its details", archive.CollectionFolders, "collectionFolders");
 
-            CheckBox ArchiveOption(string text, bool value)
+            CheckBox ArchiveOption(string text, bool value, string help)
             {
                 AddRow(32);
+                BoxHelp(help);
                 var box = new CheckBox
                 {
                     Text = text,
@@ -330,7 +351,7 @@ namespace WorkshopManager
             AddRow();
             channelCombo = Choice("Stable", "Beta");
             channelCombo.SelectedItem = settings.UpdateChannel.Equals("Beta", StringComparison.OrdinalIgnoreCase) ? "Beta" : "Stable";
-            layout.Controls.Add(FieldLabel("Update channel:"), 0, row);
+            Field("Update channel:", "updateChannel");
             layout.Controls.Add(channelCombo, 1, row);
             layout.Controls.Add(Hint("Beta = newer,\nless tested"), 2, row);
             row++;

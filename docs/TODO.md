@@ -349,8 +349,14 @@ session measured on disk.
   run now; Steam's limit was reached during it.
 - **After 1.4.0 (Vijabei): in-app help.** A small info button (i in a
   circle) beside settings such as "Mods per step" and "Pause", explaining
-  the details in a pop-up or on hover. Best done together with the
-  translation catalog, since it is text people read.
+  the details in a pop-up or on hover. Vijabei asked for it before 1.4.0:
+  on `beta` for beta.15 - HelpIcon (drawn "i" in a circle, tooltip on hover,
+  message on click/Enter/Space, accessible name "Help: ..."), texts for all
+  18 settings in SettingsHelp.cs, ready to move into the translation
+  catalog as a whole. Name column grows with the text size; window 740 wide.
+  Harness: every icon has a text and none is unused; tooltips wrap at 70
+  characters without losing a word. Needs a look on Windows (all text sizes,
+  both themes).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
