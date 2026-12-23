@@ -328,6 +328,16 @@ session measured on disk.
   mnemonic. On `beta` for beta.15: UseMnemonic = false on every label and
   checkbox that can show Steam text or addresses (dialogs, detail pane,
   messages, status lines, settings). Built; needs a look on Windows.
+- **Cancel during a download, beta.14:** RimWorld list of 272 mods, "Not
+  now" for the check, Cancel with confirmation while SteamCMD downloaded:
+  "Installation was cancelled by user" 51 s after the start, SteamCMD
+  stopped (no process left), nothing half-installed in the archive (the
+  cancel came during the download); 3 raw downloads stay in SteamCMD's
+  folder, as before. Rows: per Vijabei. Found: the 5 mods gone from Steam
+  (all confirmed "not found" by the API) were logged as "has no game id" and
+  counted under the Steam-login hint. On `beta` for beta.15: logged as "no
+  longer on the Workshop", row stays "Removed from Steam", own count in the
+  end message (harness).
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 

@@ -2549,7 +2549,9 @@ namespace WorkshopManager
                     (result.Failed > 0 ? "\n\nSee the Log tab for details." : "") +
                     // A download that fails may need a login; a mod that could
                     // not be put in place needs its files free and writable
-                    (result.Failed > result.FailedAfterDownload
+                    (result.FailedRemoved > 0
+                        ? $" {result.FailedRemoved} mod(s) are no longer on the Workshop." : "") +
+                    (result.Failed > result.FailedAfterDownload + result.FailedRemoved
                         ? " Mods that could not be downloaded may require a Steam login." : "") +
                     (result.FailedAfterDownload > 0
                         ? $" {result.FailedAfterDownload} mod(s) were downloaded but could not be put in place - " +

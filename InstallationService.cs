@@ -40,6 +40,9 @@ namespace WorkshopManager
         /// </summary>
         public int FailedAfterDownload { get; set; }
 
+        /// <summary>Of the failed ones, those no longer on the Workshop.</summary>
+        public int FailedRemoved { get; set; }
+
         /// <summary>Gallery images that could not be saved and are worth another try.</summary>
         public int GalleryImagesMissing { get; set; }
 
@@ -498,6 +501,18 @@ namespace WorkshopManager
                 foreach (var mod in mods)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+
+                    // Gone from the Workshop: Steam tells nothing about it any
+                    // more, not even its game, and nothing can bring it back.
+                    // It keeps its "Removed from Steam" row; a login would not help.
+                    if (mod.Status == WorkshopItemStatus.Removed)
+                    {
+                        logger.Warning($"Mod {mod.ModId} is no longer on the Workshop and cannot be downloaded");
+                        result.Failed++;
+                        result.FailedRemoved++;
+                        ReportProcessed(() => $"Skipped mod {mod.ModId} (no longer on the Workshop)");
+                        continue;
+                    }
 
                     if (string.IsNullOrEmpty(mod.AppId))
                     {
