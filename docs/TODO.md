@@ -505,7 +505,16 @@ session measured on disk.
   Vijabei deleted the first 1.4.0 draft and its tag (this session may not
   edit releases or delete tags); 1.4.0 rebuilt from `beta` with the fix.
   README screenshot replaced by Vijabei's new one (docs/screenshot.webp),
-  install path pixelated, empty status line. Found: "SteamCMD's record ... listed mods whose files are gone"
+  install path pixelated, empty status line.
+- **2026-12-24, before the release on the 25th (Vijabei):** publishing the
+  1.4.0 draft and merging `beta` into `main` wait until the 25th
+  (softknight.de announces 1.4 for that day). #4 commented and closed
+  (not locked). Roadmap written: docs/ROADMAP.md - library rework, wrong-
+  folder warning, lists across restarts, selection limits a run, progress
+  per mod, per-game folders (#9), linked collections review with previews
+  (#8), optional Web API key and all mods of an author, translations,
+  Created By for every mod, GMod .gma names, same-named mods, server
+  deployment as an idea. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
