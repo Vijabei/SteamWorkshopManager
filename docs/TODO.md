@@ -1,8 +1,51 @@
 # Open work
 
-Last reviewed 2026-12-21, at the release of 1.3.1-beta.7. Beta work lives
-on the `beta` branch (created at 1.3.1-beta.6); the plan is that beta.7 or
-beta.8 becomes 1.4.0, and that a roadmap is written after 1.4.0.
+Last reviewed 2026-12-24, after 1.4.0 was built as a draft. Work happens on
+the `beta` branch; `main` gets it with each stable release. What comes after
+1.4.0, and in which order, is in [ROADMAP.md](ROADMAP.md).
+
+## Release of 1.4.0 (25 December)
+
+- **Publish the draft** "Workshop Manager 1.4.0" on GitHub - Vijabei, at
+  00:00 UTC (01:00 in Germany). The draft and the tag `v1.4.0` point at
+  2555b9c on `beta`; this session may not edit releases or delete tags.
+- **Then, with Vijabei's word: merge `beta` into `main`** - a fast-forward,
+  `main` is behind. That brings the README screenshot, the roadmap and the
+  icon notice to the front page, and starts the scheduled workflows.
+- **Start the download log once by hand** (Actions -> "Download log"), so the
+  branch `stats` holds the counts from before the release.
+- **softknight.de:** the website agent takes over the points in
+  [website/softknight-1.4.0.md](website/softknight-1.4.0.md).
+
+## In `beta`, not yet released
+
+- **App icon** (the knight's helmet, all rights reserved, see NOTICE): in
+  `WorkshopManager.exe` (nine sizes, checked in the built file) and in every
+  window. Comes with the first build after 1.4.0; not yet seen on Windows.
+
+## Not yet tested
+
+- **Upgrade from 1.3.x with archiving options on:** the one-time notice and
+  the start in archive mode on the old folder. Only harness-covered.
+- **"Workshop pages not readable"** message: shows only when Steam changes
+  its page layout; can be provoked by a test build pointed at a page in
+  another layout.
+- **Cancel during a wait for Steam** ("Steam is limiting requests - waiting
+  ..."). The waits themselves were seen with beta.8.
+- **A game that ships a `mods/` subfolder in archive mode:** it should get
+  a folder of its own instead of being merged. Optional.
+- **Windows scaling 125/150/200 % and Largest on a 1080p screen:** dropped
+  by Vijabei on 2026-12-23 - text sizes fit at 1440p; whoever sees a
+  problem opens an issue.
+
+## To research
+
+- **Mods with the same title** (#1, 29 November). Expected to be impossible
+  to mix up: with folders named by title, a second mod whose title is taken
+  gets `Title [id]` (`NewFolderName` in `InstallationService.cs`), and the
+  naming does not depend on the operating system. GSUser43 had no example;
+  Vijabei wants to look into it. To confirm: archive two mods with the same
+  title from one collection on Windows and check both folders.
 
 ## Code signing (SignPath Foundation)
 
@@ -44,31 +87,17 @@ and what follows approval.
   - *Change notes* - a page of their own per mod, so one more request each.
     Valuable for an archive; worth it only as an option.
   - *The game's name* - needs the store API, one request per game, not per mod.
-- **Translation catalog.** The cross-repo rule asks for every text a person
-  reads to go through a catalog, German as the first translation, checked in
-  CI. The Workshop Manager has none yet; all texts are inline English.
+
 - **Extract the BBCode parser** as a standalone library. Evaluated earlier, not
   decided. It is self-contained (`BBCode/`), one tree with three emitters.
 - **Ko-fi or similar.** Raised once, never pursued.
 - **More green.** The accent colour is used sparingly; carry it further. Belongs
   in a session of its own.
 
-## Decide before 1.4.0
+## Reference: Steam Web API and the Workshop pages
 
-- **Default pause between steps.** beta.10 uses 15 mods and 10 minutes;
-  5 minutes was a guess. A check of "PZ 42" (105 mods) in steps on
-  Vijabei's connection decides: if the log shows "Steam is limiting
-  requests" within the steps, the pause goes up before 1.4.0.
+Findings that the roadmap's API key item builds on.
 
-- **How far the automatic requirement check goes on large lists.** Steam
-  answers about 20 Workshop pages, then refuses for minutes, longer each time
-  it is pushed (measured 2026-12-21, see Verified). Since beta.8 the app waits
-  and continues, so a collection of 300 mods is checked completely, but at
-  the measured pace of about 20 pages per quarter of an hour that takes
-  around four hours, during which the built-in browser is refused
-  too (same address). Options: keep it; check only the first ~15 on add and
-  the rest before installing; or read requirements from the new browse pages
-  (next point).
 - **Decided 2026-12-23 for the API key (roadmap after 1.4.0):** the user
   chooses. Without a key everything works as now - pages, with the pauses
   Steam forces. With their own key there is no waiting and the data is
@@ -151,11 +180,158 @@ and what follows approval.
   For the 20 popular RimWorld mods read on 2026-12-21, `num_children` matched
   the required items on each item page. A way to need far fewer requests -
   for the roadmap, not for 1.4.
+- **What the limit covers (measured 2026-12-21 from the build machine):**
+  only the item pages (`sharedfiles/filedetails`). While they were refused
+  with 429, the new browse pages, the Workshop home of a game and profile
+  pages (`myworkshopfiles`) answered 200. Requests shaped like a navigation
+  instead of a plain request got two more pages through, then were refused
+  as well. That is why browsing in the built-in browser seemed unaffected.
 - **The daily Workshop page check runs only from main.** GitHub starts
   scheduled workflows from the default branch only, so
-  `.github/workflows/workshop-canary.yml` begins with the merge of 1.4.0.
+  `.github/workflows/workshop-canary.yml` (and the weekly download log)
+  begin with the merge of 1.4.0.
+- **Decided 2026-12-23 for 1.4.0:** checking large lists in steps, 15 mods
+  and a 10-minute pause by default - a run of 98 mods in steps on Vijabei's
+  connection was not refused once.
 
-## Tested on Vijabei's computer through Remote Control (2026-12-23, beta.10; fixes released in beta.11 the same day)
+---
+
+# Verified
+
+What has actually been exercised, so a later session does not repeat it or
+assume more than was shown. The Windows test list from beta.7 to 1.4.0 RC4,
+item by item, is the Claude Doc "Workshop Manager - Windows-Testliste"
+(https://claude.ai/artifact/QiEFzuMwykNZf5PLQ1guGy); the findings are below.
+
+## Steam's request limit and the page layout (2026-12-21)
+
+Measured from the build machine with plain page requests:
+
+- 20 item pages in quick succession (about one a second) went through; the
+  21st and every one after it came back with status **429** and Steam's page
+  "You've made too many requests recently" - a real 429, so the app's
+  existing handling applies.
+- Spacing the requests 2.5 seconds apart did not help: 18 went through,
+  then refusals for as long as the requests continued.
+- The refusal lasted under a minute the first time, about ten minutes the
+  second time (asked once a minute meanwhile), and more than seven minutes
+  the third time even after four quiet minutes. It grows when it is pushed.
+- After a refusal had ended, about 19 pages went through again.
+
+Hence beta.8: one pacer for every page request, waits of 1, 2, 4, 8 and 16
+minutes on a refusal, and only then is a page given up on.
+
+The pacer itself ran live through the harness on the 30 most subscribed
+RimWorld mods: 18 pages, then refusals; waits of 1, 2 and 4 minutes were
+refused again, after the 8-minute wait (15 minutes in) the remaining 12 went
+through. All 30 read, none lost, 16 minutes in all. So a large list runs at
+roughly 20 pages per quarter of an hour once the first 20 are used up. The
+required-item counts of all 30 matched what the new browse page lists.
+The daily page check (`tests/WorkshopCanary`) passed against live Steam the
+same day.
+
+The layout check (`WorkshopPageParser.IsRecognised`) was run against 43
+saved real pages: all 30 item pages recognised, all 10 refusal pages and
+the 3 new browse pages not, nor a collection page. A refusal page throws, and
+the mod stays unchecked rather than "none".
+
+## Gallery record, kept galleries and the extended info file (2026-12-03)
+
+A throwaway harness on Linux ran the real `InstallationService`,
+`GalleryService` and `RequirementsService` against live Steam: the details
+API, the Workshop pages of 2023507013 (Vanilla Expanded Framework) and
+884461846 (Solar's GDCW P226, four gallery images), and the images
+themselves. A fabricated SteamCMD download folder stood in for SteamCMD.
+All 46 checks passed:
+
+- One page read gives the requirements (VEF requires Harmony 2009463077),
+  the gallery (4 for P226) and the authors (8 for VEF, with profile links).
+- A fresh archive install saves the gallery and writes the record, the
+  author id, profile and *Created by* lines, content manifest, file size,
+  collection page, store page and writer version; no installation date with
+  Workshop dates. Folder dated by the Workshop, images by their upload.
+- One image deleted and recorded as missing: a retry downloaded exactly that
+  one, without reading the page; the info file and both folders kept their
+  dates, the other images were untouched.
+- An update replaced the mod's files, kept all gallery files including one
+  no longer on the page, downloaded no image again, removed the previous
+  version and restored every image's upload date after re-stamping.
+- A folder in the 1.3.1-beta layout (numbered files, no record) was taken
+  over by position: three files adopted, only the fourth downloaded, no
+  duplicates; the requirements read with the page went into the old info
+  file, the description stayed as it was.
+- An install-mode info file with `Requirements Checked: no` got the
+  requirement with its link; reading it back gives the name without the link.
+- With Steam's block simulated, all four images were recorded as missing and
+  the run counted them; a later retry completed the gallery.
+
+Not covered: `CarryOver` when a move fails (the previous version is then
+kept and a warning logged), and anything in `MainForm` or the dialogs.
+
+## Updating (2026-08-20)
+
+The real 1.1.0 build was downloaded from GitHub into a throwaway folder and
+started. It reported "A new version is available: 1.2.0 (installed: 1.1.0)",
+downloaded, replaced itself, restarted, and came back as `1.2.0+3130cc5` - the
+exact merge commit. Log line: "Workshop Manager 1.2.0 is up to date".
+
+Version ordering is covered by nine checks against `SemanticVersion`: a stable
+release outranks any pre-release of the same numbers, build metadata (`+sha`) is
+stripped, no downgrade to an older beta, and later releases still order
+correctly.
+
+## Installing (2026-08-20)
+
+First end-to-end run of the whole path:
+
+- **"Download it for me"** fetched SteamCMD (1.69 MB) into an empty folder.
+- **Installing mod 3776637622** produced 315 files, 1.5 MB, including
+  `Assemblies/UniqueMeleeWeapons.dll`, `About/` and `Textures/`.
+- `mod_<id>.info` was written with title, tags, preview URL and description.
+- The library recorded the mod.
+- A target path containing an umlaut (`testfälle`) caused no trouble.
+
+Found by this run: the status line ended every installation one short
+("Installed 0 of 1 mods" beside a dialog saying 1). Fixed in `a9276a8`.
+
+## The 1.3 archiving options (2026-08-20)
+
+With both options on, mod 3776637622 installed into a folder named
+`Unique Melee Weapons` rather than `3776637622`, and every one of its 315 files
+carried exactly one modification date and one creation date:
+
+| | value | source |
+| --- | --- | --- |
+| modified | 2026-08-19 04:00:22 UTC | `time_updated` from the Web API |
+| created | 2026-08-02 22:51:58 UTC | `time_created` from the Web API |
+
+**The authors' original file dates cannot be recovered**, and this is settled
+rather than assumed: before the change, all 315 files sat inside a three-second
+window - the download time - in the SteamCMD folder as well as the target. Steam
+does not transmit them, so no downloader can produce them.
+
+Preview images are a different matter: the CDN sends
+`Last-Modified: Sun, 02 Aug 2026 22:51:57 GMT`, which matches the API's
+`time_created` to the second. That is why a browser preserves the date when you
+save a preview by hand, and the cache now does the same.
+
+## The release workflow (2026-08-20)
+
+Both paths have run for real:
+
+- A push to `main` built, verified the executable and kept the artifact, while
+  correctly skipping the two tag-only steps.
+- A deliberately wrong tag (`v9.9.9` against a project saying 1.2.0) failed at
+  the version check and skipped everything after it. No release was created.
+- The 1.3.0 tag produced the draft release including its zip.
+
+One trap, worth remembering: **a PATCH to the releases API without `tag_name`
+clears the tag association.** It happened while adding release notes - the draft
+then pointed at `untagged-950ef84...`, and that field is what the updater reads
+to determine the version. Publishing it would have silently offered the update
+to nobody. Always send `tag_name` along.
+
+## Windows test campaign, beta.10 to 1.4.0 RC4 (2026-12-23 and 24, through Remote Control)
 
 The session was attached to `B:\Workshop ModManager`; Vijabei clicked, the
 session measured on disk.
@@ -540,7 +716,7 @@ session measured on disk.
 - Seen in passing: Garry's Mod legacy addons arrive as
   `<manifest>_legacy.bin`; the Web API names the original `.gma`. Roadmap.
 
-## "Load installed library" and the install run (found 2026-12-21, to look at closely)
+## "Load installed library" and the install run (found 2026-12-21)
 
 Vijabei loaded the library with the install folder set to
 `B:\SteamLibrary\steamapps\workshop\content\252490` (Steam's own Workshop
@@ -583,32 +759,11 @@ does, read but not yet changed:
   names are refreshed through the Web API. Still open: a mod checked from the
   library gets no "Created By" lines when the library has no authors for it.
 
-## To research
+What is still open from this is on the roadmap (library rework, wrong-folder
+warning, progress per mod, per-game folders, "Created By" for library mods).
 
-- **Mods with the same title** (#1, 29 November). Expected to be impossible
-  to mix up: with folders named by title, a second mod whose title is taken
-  gets `Title [id]` (`NewFolderName` in `InstallationService.cs`), and the
-  naming does not depend on the operating system. GSUser43 had no example;
-  Vijabei wants to look into it. To confirm: archive two mods with the same
-  title from one collection on Windows and check both folders.
+## Removed again: reading pages through the browser session (beta.9)
 
-## Not yet tested
-
-The install path is now covered end to end (see below). Still unexercised:
-
-- **beta.8 on Vijabei's connection (2026-12-21):** "PZ 42" (105 mods) - the
-  refusal came after about 20 mods there as well, and the waits grew to
-  8 minutes before the test was stopped. Waiting it out is no way to check
-  a large collection; hence the browser session below.
-- **beta.9 on Vijabei's connection (2026-12-21):** pages were read through
-  the browser session (log confirms), and the refusal still came after
-  about 20 mods. The session does not lift the limit.
-- **What the limit covers (measured 2026-12-21 from the build machine):**
-  only the item pages (`sharedfiles/filedetails`). While they were refused
-  with 429, the new browse pages, the Workshop home of a game and profile
-  pages (`myworkshopfiles`) answered 200. Requests shaped like a navigation
-  instead of a plain request got two more pages through, then were refused
-  as well. That is why browsing in the built-in browser seemed unaffected.
 - **Reading pages through the browser session - removed again on `beta`
   after beta.9.** It did not lift the limit, and making automated requests
   look like a person browsing would work around a protection Steam put
@@ -624,275 +779,3 @@ The install path is now covered end to end (see below). Still unexercised:
   setting off and on without a restart. Unknown: whether Steam's higher
   tolerance comes from the sign-in, the browser's cookies or the browser
   itself - the signed-out run tells.
-- **Since beta.8, on `beta`**: Settings → Downloading in two sections
-  (SteamCMD downloads / Workshop pages), with *Mods per step* and *Pause
-  (minutes)* for checking in steps. Not seen on Windows: the taller dialog
-  (720) at every text size, the two spinners, and a check in steps using
-  values other than 15 and 5.
-- **1.3.1-beta.8**, released 2026-12-21, built on Linux only. Layout recognition covered offline
-  against 43 saved real pages (see Verified); the pacer has been run against
-  live Steam only as far as noted there. Not seen on Windows: the status line
-  while waiting ("Steam is limiting requests - waiting 1 minute ..."), Cancel
-  during a wait, the message "Workshop pages not readable" (only shows when
-  Steam changes its pages - can be provoked by pointing a test build at a
-  page in another layout), the caution colour of "none linked" / "not
-  checked yet" in the detail pane in both themes.
-- **1.3.1-beta.7 (#1, 29 November)**, released 2026-12-21, built on Linux only.
-  Windows test list: the Claude Doc "Workshop Manager 1.3.1-beta.7 -
-  Windows-Testliste"; the requirement items were all passed by hand on
-  2026-12-21. The service side
-  is harness-covered against live Steam (see Verified, 2026-12-03). Not seen
-  on Windows, because it is UI:
-  - *Requirements checked on add*: add a collection, a single mod, a script
-    and subscriptions from the browser; the check runs with the controls
-    locked and can be cancelled. Then *Install/Archive Mods* with mods that
-    were never checked (loaded library): they are checked first.
-  - *The requirements dialog*: mod on the left, "requires", the missing
-    mods as checkboxes on the right; a mod required by two others moves its
-    boxes together; DLC shown but not checkable; All/None; the note on what
-    can be found. Added mods are checked in turn, and in archive mode land in
-    the collection folder of the mod that needs them. Long lists scroll; large
-    text sizes.
-  - *Check requirements* button: with nothing missing, the message carries
-    the note; with only DLC missing, the dialog shows it with *Close*.
-  - *Detail pane*: the new texts for "not checked yet" and "none linked".
-  - *End of an archive run with missing gallery images*: the message names
-    them, *Yes* fetches only those, the second message says complete or
-    still incomplete.
-  - *Settings*: the reworded gallery hint fits its row at every text size.
-  - Not tried at all: what Steam does when a whole large collection is
-    checked on add - one page request per mod, half a second apart.
-
-- **Follow-ups from #1 (18 November), built on Linux only, none of it seen
-  on Windows yet:**
-  - *Dark theme:* the tab strip and the progress bar now paint themselves
-    (`ThemedControls.cs`). Check that no light band is left beside the tabs,
-    around the page or at the bottom, that switching tabs by mouse and by
-    Ctrl+Tab still works, and that the progress bar fills during an install.
-  - *High DPI:* the app is now system DPI aware. Check at 125 %, 150 % and
-    200 % scaling: text sharp, nothing clipped - the tabs, the list columns,
-    the bottom bar, the settings dialog and the linked collections dialog.
-    Moving the window to a monitor with different scaling still stretches
-    it, as before.
-  - *Linked collections:* add a collection that links to others (one that
-    links to none must not show the dialog). Check the counts in the dialog,
-    that unchecked collections are left out, and with collection folders on
-    that their mods land in `Collection\[Linked title]\`. The assignment and
-    the folder layout are covered by a throwaway harness, the Steam lookup
-    is not (blocked from the build machine).
-  - *Info file:* with Workshop dates on, `mod_<id>.info` has no
-    `Installation Date` line any more.
-- **Archive mode**, built on Linux only. Covered by a throwaway harness:
-  layouts of both modes, per-game folders only in install mode, migration
-  of 1.3 settings (archive users start in archive mode with their exact
-  options, everyone else stays in install mode, legacy keys are not
-  written back), gallery parsing against three saved Workshop pages and one
-  real gallery image (original name, upload date). Not seen on Windows:
-  - the mode bar: both segments, the blue accent and band in archive mode,
-    labels and window title following the mode, the switch disabled while
-    installing, each mode keeping its own list and folder across switches
-    and restarts
-  - the warnings when archiving into a game folder or installing into the
-    archive folder
-  - an upgrade from 1.3.x with archiving options on: the one-time notice,
-    start in archive mode on the old folder
-  - a whole archive run with the gallery on, including the dates of the
-    gallery images after Workshop dates are applied. Not tried: what Steam
-    does after many hundred page requests - the 429 handling is written
-    against the documented status code, never seen
-  - a game with a `mods/` folder in archive mode: it now gets a folder of
-    its own instead of being merged
-- **1.3.1-beta.6 (#5, #10, #11, #12)**, UI only, built on Linux only, not
-  seen on Windows: start a run, switch to another program, and check that
-  the finished message comes up with the main window and the taskbar button
-  flashes; the Log tab past 32,767 characters; the status text beside the
-  fixed-size Install/Archive and Cancel buttons at several window widths
-  and text sizes; minimize and restore with the list buttons in one and in
-  two lines; the scope line on every settings tab and the Mod library tab
-  layout.
-- **1.3.1-beta.5 (#5, #6, #7)**, built on Linux only. Harness-covered: the
-  folder each collection's details go to (own, linked, a mod installed
-  from another collection ignored, none in install mode), the info text,
-  and the background image read from a real collection page and
-  downloaded. Not seen on Windows: the list buttons wrapping onto a second
-  line in a narrow window and at large text sizes; a real archive run
-  writing collection_<id>.info, the preview and background images and the
-  Workshop link into the collection and [linked] folders, with dates.
-- **Text size and the tabbed settings dialog**, built on Linux only. Check
-  each step (Small to Largest) at 100 % and 150 % display scaling: the
-  restart offer, nothing clipped in the main window, the settings tabs, the
-  linked collections dialog and the mod description; windows staying on
-  screen at Largest on a 1080p display. Drop-down lists now draw their
-  entries themselves - check the closed box and the open list in both
-  themes.
-
-- **"Check installed / updates" asking Steam first** (issue #3). Built and
-  checked on Linux against the WinForms reference assemblies, and the merge
-  logic is covered by a throwaway harness. Not yet clicked in the real app on
-  Windows: add a mod, install it, wait for an update on the Workshop (or lower
-  `Time Updated` in its `mod_<id>.info` by hand) and press the button. The
-  row should turn to "Update available" without re-adding the mod.
-
-- **The info file inside the mod folder and collection folders** in the real
-  app on Windows. Covered by the same harness: every layout is found again
-  (beside, inside, in a collection, both), installed mods are skipped and
-  updated in place, a mod from a second collection stays where it was first
-  installed, a collection named like an existing mod folder goes to
-  `<name> (collection)`. Not covered: resolving a real collection's title
-  from Steam (blocked from the build machine) - add a collection, turn the
-  option on, install, and check the folder name.
-- **Replacing a mod folder on update, the preview image and the Workshop
-  link** in the real app on Windows. Covered by a throwaway harness on Linux
-  (stale files removed, read-only files, leftovers of a killed run, a failed
-  copy leaving the old version intact, dates, the `mods/` layout, a foreign
-  folder with the same title). What Linux cannot show: Windows refuses to
-  rename a folder while the game holds a file in it open. The code relies on
-  that refusal to keep the old version in place - worth trying once with the
-  game running.
-- the "Delete the raw SteamCMD downloads after installing" option -
-  confirmed broken on 2026-12-23 and fixed for beta.11 (see the Remote
-  Control section). The original note: the option deletes `content/<appid>` but leaves
-  `steamapps/workshop/appworkshop_<appid>.acf`, which records what SteamCMD
-  believes is installed. If SteamCMD trusts that file, a later update of a
-  cleaned-up mod would not download and end as "Failed". Test: install with
-  the option on, then install the same mod again.
-- importing a legacy SteamCMD script via **Load script...**
-- a requirements check across a large collection (only 8 mods have been run)
-- the archiving options against a game that ships a `mods/` subfolder - those
-  mods are merged into the target and never get a folder of their own, so
-  neither the title naming nor the date stamping applies to them
-
----
-
-# Verified
-
-What has actually been exercised, so a later session does not repeat it or
-assume more than was shown.
-
-## Steam's request limit and the page layout (2026-12-21)
-
-Measured from the build machine with plain page requests:
-
-- 20 item pages in quick succession (about one a second) went through; the
-  21st and every one after it came back with status **429** and Steam's page
-  "You've made too many requests recently" - a real 429, so the app's
-  existing handling applies.
-- Spacing the requests 2.5 seconds apart did not help: 18 went through,
-  then refusals for as long as the requests continued.
-- The refusal lasted under a minute the first time, about ten minutes the
-  second time (asked once a minute meanwhile), and more than seven minutes
-  the third time even after four quiet minutes. It grows when it is pushed.
-- After a refusal had ended, about 19 pages went through again.
-
-Hence beta.8: one pacer for every page request, waits of 1, 2, 4, 8 and 16
-minutes on a refusal, and only then is a page given up on.
-
-The pacer itself ran live through the harness on the 30 most subscribed
-RimWorld mods: 18 pages, then refusals; waits of 1, 2 and 4 minutes were
-refused again, after the 8-minute wait (15 minutes in) the remaining 12 went
-through. All 30 read, none lost, 16 minutes in all. So a large list runs at
-roughly 20 pages per quarter of an hour once the first 20 are used up. The
-required-item counts of all 30 matched what the new browse page lists.
-The daily page check (`tests/WorkshopCanary`) passed against live Steam the
-same day.
-
-The layout check (`WorkshopPageParser.IsRecognised`) was run against 43
-saved real pages: all 30 item pages recognised, all 10 refusal pages and
-the 3 new browse pages not, nor a collection page. A refusal page throws, and
-the mod stays unchecked rather than "none".
-
-## Gallery record, kept galleries and the extended info file (2026-12-03)
-
-A throwaway harness on Linux ran the real `InstallationService`,
-`GalleryService` and `RequirementsService` against live Steam: the details
-API, the Workshop pages of 2023507013 (Vanilla Expanded Framework) and
-884461846 (Solar's GDCW P226, four gallery images), and the images
-themselves. A fabricated SteamCMD download folder stood in for SteamCMD.
-All 46 checks passed:
-
-- One page read gives the requirements (VEF requires Harmony 2009463077),
-  the gallery (4 for P226) and the authors (8 for VEF, with profile links).
-- A fresh archive install saves the gallery and writes the record, the
-  author id, profile and *Created by* lines, content manifest, file size,
-  collection page, store page and writer version; no installation date with
-  Workshop dates. Folder dated by the Workshop, images by their upload.
-- One image deleted and recorded as missing: a retry downloaded exactly that
-  one, without reading the page; the info file and both folders kept their
-  dates, the other images were untouched.
-- An update replaced the mod's files, kept all gallery files including one
-  no longer on the page, downloaded no image again, removed the previous
-  version and restored every image's upload date after re-stamping.
-- A folder in the 1.3.1-beta layout (numbered files, no record) was taken
-  over by position: three files adopted, only the fourth downloaded, no
-  duplicates; the requirements read with the page went into the old info
-  file, the description stayed as it was.
-- An install-mode info file with `Requirements Checked: no` got the
-  requirement with its link; reading it back gives the name without the link.
-- With Steam's block simulated, all four images were recorded as missing and
-  the run counted them; a later retry completed the gallery.
-
-Not covered: `CarryOver` when a move fails (the previous version is then
-kept and a warning logged), and anything in `MainForm` or the dialogs.
-
-## Updating (2026-08-20)
-
-The real 1.1.0 build was downloaded from GitHub into a throwaway folder and
-started. It reported "A new version is available: 1.2.0 (installed: 1.1.0)",
-downloaded, replaced itself, restarted, and came back as `1.2.0+3130cc5` - the
-exact merge commit. Log line: "Workshop Manager 1.2.0 is up to date".
-
-Version ordering is covered by nine checks against `SemanticVersion`: a stable
-release outranks any pre-release of the same numbers, build metadata (`+sha`) is
-stripped, no downgrade to an older beta, and later releases still order
-correctly.
-
-## Installing (2026-08-20)
-
-First end-to-end run of the whole path:
-
-- **"Download it for me"** fetched SteamCMD (1.69 MB) into an empty folder.
-- **Installing mod 3776637622** produced 315 files, 1.5 MB, including
-  `Assemblies/UniqueMeleeWeapons.dll`, `About/` and `Textures/`.
-- `mod_<id>.info` was written with title, tags, preview URL and description.
-- The library recorded the mod.
-- A target path containing an umlaut (`testfälle`) caused no trouble.
-
-Found by this run: the status line ended every installation one short
-("Installed 0 of 1 mods" beside a dialog saying 1). Fixed in `a9276a8`.
-
-## The 1.3 archiving options (2026-08-20)
-
-With both options on, mod 3776637622 installed into a folder named
-`Unique Melee Weapons` rather than `3776637622`, and every one of its 315 files
-carried exactly one modification date and one creation date:
-
-| | value | source |
-| --- | --- | --- |
-| modified | 2026-08-19 04:00:22 UTC | `time_updated` from the Web API |
-| created | 2026-08-02 22:51:58 UTC | `time_created` from the Web API |
-
-**The authors' original file dates cannot be recovered**, and this is settled
-rather than assumed: before the change, all 315 files sat inside a three-second
-window - the download time - in the SteamCMD folder as well as the target. Steam
-does not transmit them, so no downloader can produce them.
-
-Preview images are a different matter: the CDN sends
-`Last-Modified: Sun, 02 Aug 2026 22:51:57 GMT`, which matches the API's
-`time_created` to the second. That is why a browser preserves the date when you
-save a preview by hand, and the cache now does the same.
-
-## The release workflow (2026-08-20)
-
-Both paths have run for real:
-
-- A push to `main` built, verified the executable and kept the artifact, while
-  correctly skipping the two tag-only steps.
-- A deliberately wrong tag (`v9.9.9` against a project saying 1.2.0) failed at
-  the version check and skipped everything after it. No release was created.
-- The 1.3.0 tag produced the draft release including its zip.
-
-One trap, worth remembering: **a PATCH to the releases API without `tag_name`
-clears the tag association.** It happened while adding release notes - the draft
-then pointed at `untagged-950ef84...`, and that field is what the updater reads
-to determine the version. Publishing it would have silently offered the update
-to nobody. Always send `tag_name` along.
