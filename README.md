@@ -2,6 +2,7 @@
 
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 ![.NET](https://img.shields.io/badge/.NET-8.0-512BD4)
+[![GitHub stars](https://img.shields.io/github/stars/Vijabei/SteamWorkshopManager?style=social)](https://github.com/Vijabei/SteamWorkshopManager/stargazers)
 
 A Windows application designed to simplify the installation and management of Steam Workshop mods. It resolves Workshop collections locally via the official Steam Web API, downloads mods with SteamCMD and installs them into your game — no external website or script files required.
 
@@ -152,3 +153,5 @@ here on is Apache 2.0.
 ## Support
 
 If you encounter any issues, please create an issue in the [GitHub issue tracker](https://github.com/Vijabei/SteamWorkshopManager/issues).
+
+**Like Workshop Manager?** A ⭐ on GitHub helps more than it seems. Free code signing for open-source projects is granted only to projects that are visibly in use, and stars are one of the signs that count. A signed app is the way to get rid of the "Windows protected your PC" warning on first start.

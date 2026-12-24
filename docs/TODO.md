@@ -68,7 +68,8 @@ What follows from it:
   search statistics (Google Search Console, kept by Vijabei, not in this
   repo) have grown sharply since late November 2026; with the weekly
   download log (branch `stats`) and GitHub stars, forks and outside mentions
-  they show adoption.
+  they show adoption. README asks for a star since 2026-12-24 (badge at the
+  top, a line under "Support" saying why).
 - **Reapply when the signals are there.** What counts: stars and forks on
   GitHub, mentions outside GitHub (Workshop guides, Reddit, YouTube), and a
   steady release history - 1.4.0 with its betas helps. Keep the project
