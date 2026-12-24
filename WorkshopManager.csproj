@@ -13,7 +13,14 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <!-- Debugging settings -->
     <DebugType>embedded</DebugType>
+    <!-- The knight's helmet - made by Vijabei, see assets/icon/README.md -->
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <!-- The same icon for the windows, with every size inside -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\app.ico" LogicalName="WorkshopManager.app.ico" />
+  </ItemGroup>
 
   <!-- The tests are projects of their own, not part of the app -->
   <ItemGroup>

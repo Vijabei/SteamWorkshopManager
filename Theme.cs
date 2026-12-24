@@ -252,6 +252,26 @@ namespace WorkshopManager
         private const int SbHorz = 0;
 
         /// <summary>
+        /// The app's icon, with all its sizes, for the title bar of every
+        /// window - the main window and each dialog. Null if the resource is
+        /// missing, which leaves Windows' default icon.
+        /// </summary>
+        public static Icon AppIcon { get; } = LoadAppIcon();
+
+        private static Icon LoadAppIcon()
+        {
+            try
+            {
+                using var stream = typeof(Theme).Assembly.GetManifestResourceStream("WorkshopManager.app.ico");
+                return stream == null ? null : new Icon(stream);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
         /// Matches the window chrome to the current mode. Supported from
         /// Windows 10 1809 on; silently ignored elsewhere, which only leaves
         /// the title bar in the system's own colour.
@@ -287,6 +307,7 @@ namespace WorkshopManager
                     form.BackColor = Background;
                     form.ForeColor = Text;
                     form.Font = BaseFont;
+                    if (AppIcon != null) form.Icon = AppIcon;
                     break;
 
                 case Button button:

@@ -524,7 +524,15 @@ session measured on disk.
   that branch. Counts are downloads, not installations; the app's updater
   downloads a release too. Scheduled runs start once the workflow is on
   main. Script tried here against the live counts, twice (growth column).
-  Telemetry from the app (opt-in) not pursued for now. Found: "SteamCMD's record ... listed mods whose files are gone"
+  Telemetry from the app (opt-in) not pursued for now.
+- **App icon (Vijabei, 2026-12-24, after 1.4.0 was built):** his own knight's
+  helmet, rights with him. assets/icon/workshop-manager-icon.png (805 px,
+  transparent) -> Resources/app.ico (9 sizes, 16-256); ApplicationIcon in
+  the project, embedded as WorkshopManager.app.ico, Theme.AppIcon set on
+  every form in Theme.Apply. Checked: the built exe holds RT_GROUP_ICON with
+  all 9 sizes. Not yet seen on Windows. Comes with the first build after
+  1.4.0. Open: whether the icon falls under Apache 2.0 like the code or
+  stays with all rights reserved - Vijabei to decide. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
