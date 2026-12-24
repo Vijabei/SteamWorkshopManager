@@ -501,7 +501,11 @@ session measured on disk.
   overwrote it. Also, "Yes" after the run had ended cancelled nothing but
   set the status. Fixed on `beta` (after the 1.4.0 draft): status first, and
   nothing once the run is over. Test program on Rechenkraft (deleted
-  after): old order leaves "Cancelling...", new order "Ready". Found: "SteamCMD's record ... listed mods whose files are gone"
+  after): old order leaves "Cancelling...", new order "Ready".
+  Vijabei deleted the first 1.4.0 draft and its tag (this session may not
+  edit releases or delete tags); 1.4.0 rebuilt from `beta` with the fix.
+  README screenshot replaced by Vijabei's new one (docs/screenshot.webp),
+  install path pixelated, empty status line. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
