@@ -483,7 +483,12 @@ session measured on disk.
   clean look. Test window on Rechenkraft (deleted after): no theme / CFD =
   no lines but light scroll bar; Explorer / ItemsView = dark bar with
   lines; Explorer plus painting the area below the last row = dark bar, no
-  lines, also for an empty list. Built into Theme (EmptyAreaFiller) for RC4. Found: "SteamCMD's record ... listed mods whose files are gone"
+  lines, also for an empty list. Built into Theme (EmptyAreaFiller) for RC4.
+  RC4 published 2026-12-24. Log check on Windows: mod 3831464547 (game
+  4348910) failed anonymously three times ("No Connection"), then "Logging
+  in using cached credentials", "Logged in OK", installed; no "SteamCMD's
+  record" warning, account name and Steam ID only masked. Left: saving
+  without "Save" and the empty list area (by eye). Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
