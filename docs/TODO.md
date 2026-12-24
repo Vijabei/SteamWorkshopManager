@@ -438,7 +438,22 @@ session measured on disk.
   throwaway folder himself; its 282 library entries stay (library design,
   roadmap).
 - **1.4.0 RC2 published 2026-12-24** with the record fix. To check: a few
-  mods never downloaded before - no "SteamCMD's record ..." warning. Found: "SteamCMD's record ... listed mods whose files are gone"
+  mods never downloaded before - no "SteamCMD's record ..." warning.
+- **SteamCMD login (Vijabei, 2026-12-24) - for RC3.** Today every download
+  uses "login anonymous"; mods of games that need ownership fail (8 in the
+  log test, 6 of game 4348910). Decided: in RC3; by default the account is
+  used only as a second try for mods that fail anonymously, switchable to
+  "always" in the settings. Open: how to sign in. Valve's wiki (text pasted
+  by Vijabei): Steam Guard is needed "only the first time you log in (as
+  well as when you delete the files where SteamCMD stores the login
+  information)"; "A user can only be logged in once at any time (counting
+  both graphical client as well as SteamCMD logins)"; its script example
+  puts "login <username> <password>" in plain text, and it recommends a
+  separate account. Plan: the app never sees or stores the password - the
+  user signs in once in a visible SteamCMD window, scripts then use
+  "login <username>" with @NoPromptForPassword 1. Whether that works
+  without the password, and what happens to the running Steam client, is
+  to be tried by Vijabei before any code is written. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
