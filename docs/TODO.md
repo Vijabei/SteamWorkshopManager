@@ -60,8 +60,15 @@ subscription would be possible without that.
 What follows from it:
 
 - **For now the releases stay unsigned.** Windows SmartScreen shows "unknown
-  publisher" on first start; the README and softknight.de should say how to
-  get past it, plainly.
+  publisher" on first start. Done 2026-12-24: README section "Windows
+  protected your PC" (More info -> Run anyway, built by GitHub Actions from
+  the public source); the same point is in website/softknight-1.4.0.md for
+  softknight.de.
+- **Evidence for a new application** (Vijabei, 2026-12-24): the website's
+  search statistics (Google Search Console, kept by Vijabei, not in this
+  repo) have grown sharply since late November 2026; with the weekly
+  download log (branch `stats`) and GitHub stars, forks and outside mentions
+  they show adoption.
 - **Reapply when the signals are there.** What counts: stars and forks on
   GitHub, mentions outside GitHub (Workshop guides, Reddit, YouTube), and a
   steady release history - 1.4.0 with its betas helps. Keep the project

@@ -39,6 +39,16 @@ Not read for this note - please look for 1.3 wording there:
 - **Guide** (`pages/guide.php#mod-manager-details`): the archiving options moved in 1.4 from one "Archiving" group to a tab of their own, *Settings → Archive mode*; the Steam account is under *Settings → Downloading*. Mods are added, checked and installed from the tab *Mods & Install* (*Mods & Archive* in archive mode).
 - **FAQ:** a question about mods that fail with "may require a Steam login" can now point to *Settings → Downloading → Steam account*.
 
+## SmartScreen note (new, any time)
+
+The app is not code-signed yet (an application for free signing was declined
+for now: the project is not yet well enough known). On first start Windows may
+show "Windows protected your PC" - *Unknown publisher*. The download page and
+the FAQ should say, plainly: click **More info**, then **Run anyway**; the
+warning only means the file has no publisher signature; the release is built by
+GitHub Actions from the public source. The README now has the same section,
+"Windows protected your PC". Do not call the app "signed" or "verified".
+
 ## Please do not announce
 
 These are on the roadmap, not in 1.4.0: an optional Steam Web API key, collecting all mods of an author, a settings page for per-game install folders, a reworked "Load installed library", translations of the app.

@@ -51,6 +51,12 @@ SteamCMD is **not** required upfront — the app can download and set it up for 
    - Import a legacy SteamCMD script file via **Load script...**
 5. Click **Install Mods**
 
+### "Windows protected your PC"
+
+Workshop Manager is not code-signed yet, so on its first start Windows SmartScreen may show **"Windows protected your PC"** with *Unknown publisher*. Click **More info**, then **Run anyway**. Windows remembers the choice for that file.
+
+The warning says only that the file carries no publisher signature - not that anything is wrong with it. Every release is built by GitHub Actions on a clean machine from the tagged commit of this repository (see [Releases](#releases)), and the source is open, so you can read it or build the app yourself (see [Building from Source](#building-from-source)). Signing is planned once the project qualifies for it.
+
 ### Install mode and archive mode
 
 The switch at the top of the window chooses what the app does with the mods:
