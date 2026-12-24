@@ -49,6 +49,21 @@ warning only means the file has no publisher signature; the release is built by
 GitHub Actions from the public source. The README now has the same section,
 "Windows protected your PC". Do not call the app "signed" or "verified".
 
+## Star request (new, any time)
+
+The README now asks, under "Support", for a star on GitHub and says why. The
+site may do the same, once and quietly - for instance near the "Get Workshop
+Manager" button or in the footer, with a link to
+https://github.com/Vijabei/SteamWorkshopManager. Suggested text:
+
+> Like Workshop Manager? A star on GitHub helps more than it seems: free code
+> signing for open-source projects is granted only to projects that are
+> visibly in use, and stars are one of the signs that count. A signed app is
+> the way to get rid of the "Windows protected your PC" warning on first start.
+
+Keep it to one place, no pop-up, no repeated prompts. Do not promise that the
+warning disappears at a certain date.
+
 ## Please do not announce
 
 These are on the roadmap, not in 1.4.0: an optional Steam Web API key, collecting all mods of an author, a settings page for per-game install folders, a reworked "Load installed library", translations of the app.
