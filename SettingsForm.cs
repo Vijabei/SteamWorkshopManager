@@ -702,8 +702,17 @@ namespace WorkshopManager
 
                 accountState.Text = "Checking the sign-in...";
                 var signedIn = await SteamAccount.CheckAsync(steamCmd, account, CancellationToken.None);
+                if (signedIn)
+                {
+                    // Kept at once: a sign-in that works should not wait for
+                    // "Save" - closing the window without it left the account
+                    // unused (RC3, 2026-12-24)
+                    settings.SteamAccount = account;
+                    settings.SteamAccountUse = accountUseCombo.SelectedIndex == 1 ? SteamAccount.UseAlways : SteamAccount.UseForFailed;
+                    settings.Save();
+                }
                 accountState.Text = signedIn
-                    ? "Signed in. SteamCMD keeps this sign-in; the app never sees your password."
+                    ? "Signed in and saved. SteamCMD keeps this sign-in; the app never sees your password."
                     : "Not signed in - try again. Check the account name and the Steam Guard code.";
             }
             catch (Exception ex)

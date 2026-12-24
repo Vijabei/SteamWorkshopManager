@@ -786,9 +786,15 @@ namespace WorkshopManager
                     continue;
                 }
 
+                // Only the "installed" list counts: SteamCMD also notes a mod
+                // it merely tried - a failed download - under its details,
+                // and such a mod has no files for good reason (seen
+                // 2026-12-24 with game 4348910).
+                var installed = InstalledSection(listed);
+
                 var anyStale = game.Any(m =>
                 {
-                    if (listed.IndexOf($"\"{m.ModId}\"", StringComparison.Ordinal) < 0) return false;
+                    if (installed.IndexOf($"\"{m.ModId}\"", StringComparison.Ordinal) < 0) return false;
                     var dir = Path.Combine(workshopDir, "content", game.Key, m.ModId);
                     return !Directory.Exists(dir) || !Directory.EnumerateFileSystemEntries(dir).Any();
                 });
@@ -805,6 +811,26 @@ namespace WorkshopManager
                 }
             }
             return forgotten;
+        }
+
+        /// <summary>
+        /// The "WorkshopItemsInstalled" block of an appworkshop_&lt;appid&gt;.acf
+        /// file - the mods SteamCMD takes for downloaded - or "" if there is none.
+        /// </summary>
+        internal static string InstalledSection(string record)
+        {
+            var key = record.IndexOf("\"WorkshopItemsInstalled\"", StringComparison.Ordinal);
+            if (key < 0) return "";
+            var open = record.IndexOf('{', key);
+            if (open < 0) return "";
+
+            var depth = 0;
+            for (int i = open; i < record.Length; i++)
+            {
+                if (record[i] == '{') depth++;
+                else if (record[i] == '}' && --depth == 0) return record.Substring(open, i - open + 1);
+            }
+            return record.Substring(open);
         }
 
         private bool DownloadSucceeded(WorkshopItem mod)

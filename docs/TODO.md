@@ -466,7 +466,15 @@ session measured on disk.
   the rest of the run goes anonymous, the end message asks to sign in
   again. Harness with two fake SteamCMDs: 16 checks passed.
   RC3 published 2026-12-24; signing in from the settings confirmed by
-  Vijabei on Windows. Found: "SteamCMD's record ... listed mods whose files are gone"
+  Vijabei on Windows.
+  First real run with RC3 (mod 3839831740 of game 4348910): failed - the
+  settings held no account name, because the window had been closed
+  without "Save" after "Sign in..."; and "SteamCMD's record ..." was
+  logged again on each retry: SteamCMD notes a failed download under
+  "WorkshopItemDetails" (seen in its appworkshop_4348910.acf), and the RC2
+  check searched the whole file. Fixed on `beta` for RC4: a working sign-in
+  is saved at once; only "WorkshopItemsInstalled" counts (harness with a
+  copy of that record). Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
