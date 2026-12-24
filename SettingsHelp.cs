@@ -32,6 +32,20 @@ namespace WorkshopManager
                 "as failed.\n\nMods that need a Steam login, or that are no longer on the Workshop, fail every " +
                 "time - more retries only make the run longer."),
 
+            ["steamAccount"] = ("Steam account",
+                "Some mods cannot be downloaded anonymously - for instance those of games you have to own. " +
+                "With your Steam account name here, SteamCMD can download them with your account.\n\n" +
+                "\"Sign in...\" opens SteamCMD in a window of its own: type your password there, and the Steam " +
+                "Guard code if asked. SteamCMD keeps the sign-in in its own folder; the app stores only the " +
+                "account name and never sees your password. Your Steam client stays signed in.\n\n" +
+                "If the sign-in expires, the app says so - then sign in again here. In the log the account " +
+                "name is shown as <account>, so a log can be shared without it."),
+
+            ["accountUse"] = ("When the account is used",
+                "\"Only for mods that fail without it\" downloads anonymously first and uses your account just " +
+                "for the mods that could not be fetched that way. Most mods never touch your account.\n\n" +
+                "\"For every download\" signs SteamCMD in with your account from the start."),
+
             ["cleanup"] = ("Delete the raw SteamCMD downloads",
                 "SteamCMD downloads into its own folder first (steamapps\\workshop\\content); the app then " +
                 "copies each mod into place.\n\nWith this on, those raw copies are deleted after each run, so " +

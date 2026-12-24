@@ -323,7 +323,7 @@ namespace WorkshopManager
         /// Generates a SteamCMD script for the given items (same format the
         /// softknight.de generator produced).
         /// </summary>
-        public static string GenerateScript(IEnumerable<WorkshopItem> items)
+        public static string GenerateScript(IEnumerable<WorkshopItem> items, string account = null)
         {
             var sb = new StringBuilder();
             sb.AppendLine("// Steam Workshop Download Commands");
@@ -331,7 +331,9 @@ namespace WorkshopManager
             sb.AppendLine("@ShutdownOnFailedCommand 0");
             sb.AppendLine("@NoPromptForPassword 1");
             sb.AppendLine("force_install_dir ./");
-            sb.AppendLine("login anonymous");
+            // Anonymous unless a Steam account is given; never a password -
+            // SteamCMD keeps the sign-in made in its own window (SteamAccount)
+            sb.AppendLine(SteamAccount.LoginLine(account));
 
             foreach (var item in items)
             {

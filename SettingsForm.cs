@@ -33,6 +33,9 @@ namespace WorkshopManager
         private static readonly string[] LargeCheckValues = { "Ask", "AllAtOnce", "InSteps" };
         private readonly NumericUpDown batchSize;
         private readonly NumericUpDown retries;
+        private readonly TextBox accountBox;
+        private readonly Label accountState;
+        private readonly ComboBox accountUseCombo;
         private readonly CheckBox cleanupBox;
         private readonly CheckBox skipInstalledBox;
         private readonly CheckBox checkUpdatesBox;
@@ -68,7 +71,7 @@ namespace WorkshopManager
             // Tall enough for the longest pages, Downloading and the archive
             // options. One long scrolling page was cut off at the bottom on
             // smaller screens.
-            ClientSize = new Size(740, 720);   // 740: room for the help icons
+            ClientSize = new Size(740, 820);   // 740: room for the help icons; 820: the Steam account rows
 
             // One tab per topic; each page is a table of rows
             var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
@@ -212,6 +215,40 @@ namespace WorkshopManager
             retries = Spinner(0, 10, settings.MaxRetries);
             Field("Retries:", "retries");
             layout.Controls.Add(retries, 1, row);
+            row++;
+
+            // A Steam account for mods that cannot be downloaded anonymously.
+            // Only the name lives here; the password is typed into SteamCMD's
+            // own window and never reaches the app.
+            AddRow();
+            accountBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(3), Text = settings.SteamAccount ?? "" };
+            var signIn = new Button { Text = "Sign in...", Dock = DockStyle.Fill, Margin = new Padding(3) };
+            signIn.Click += SignInToSteam;
+            Field("Steam account:", "steamAccount");
+            layout.Controls.Add(accountBox, 1, row);
+            layout.Controls.Add(signIn, 2, row);
+            row++;
+
+            AddRow(34);
+            accountState = new Label
+            {
+                UseMnemonic = false,
+                Dock = DockStyle.Fill,
+                Font = Theme.SmallFont,
+                Margin = new Padding(3, 0, 3, 0),
+                Text = string.IsNullOrEmpty(settings.SteamAccount)
+                    ? "Optional. Without an account, mods are downloaded anonymously."
+                    : "Sign in once with the button; SteamCMD keeps the sign-in."
+            };
+            layout.Controls.Add(accountState, 1, row);
+            layout.SetColumnSpan(accountState, 2);
+            row++;
+
+            AddRow();
+            accountUseCombo = Choice("Only for mods that fail without it", "For every download");
+            accountUseCombo.SelectedIndex = settings.SteamAccountUse == SteamAccount.UseAlways ? 1 : 0;
+            Field("Use the account:", "accountUse");
+            layout.Controls.Add(accountUseCombo, 1, row);
             row++;
 
             AddRow(32);
@@ -631,12 +668,71 @@ namespace WorkshopManager
             }
         }
 
+        /// <summary>
+        /// Opens SteamCMD in a window of its own, where the user signs in with
+        /// password and, if asked, the Steam Guard code. Once it closes, the
+        /// app asks SteamCMD - without a password - whether the sign-in holds.
+        /// </summary>
+        private async void SignInToSteam(object sender, EventArgs e)
+        {
+            var steamCmd = steamCmdBox.Text.Trim();
+            var account = accountBox.Text.Trim();
+
+            if (!File.Exists(steamCmd))
+            {
+                accountState.Text = "Set up SteamCMD first (above).";
+                return;
+            }
+            if (!SteamAccount.IsValidName(account))
+            {
+                accountState.Text = "Enter your Steam account name first - letters, digits and underscores.";
+                return;
+            }
+
+            var button = sender as Control;
+            if (button != null) button.Enabled = false;
+            try
+            {
+                accountState.Text = "Sign in in the SteamCMD window: your password, and the Steam Guard code if asked. " +
+                                    "The window closes when done.";
+                using (var window = SteamAccount.OpenSignInWindow(steamCmd, account))
+                {
+                    if (window != null) await window.WaitForExitAsync();
+                }
+
+                accountState.Text = "Checking the sign-in...";
+                var signedIn = await SteamAccount.CheckAsync(steamCmd, account, CancellationToken.None);
+                accountState.Text = signedIn
+                    ? "Signed in. SteamCMD keeps this sign-in; the app never sees your password."
+                    : "Not signed in - try again. Check the account name and the Steam Guard code.";
+            }
+            catch (Exception ex)
+            {
+                accountState.Text = $"Could not start SteamCMD: {ex.Message}";
+            }
+            finally
+            {
+                if (button != null) button.Enabled = true;
+            }
+        }
+
         private void Save(object sender, EventArgs e)
         {
             settings.SteamCmdPath = steamCmdBox.Text.Trim();
             settings.LastTargetDirectory = installFolderBox.Text.Trim();
             settings.BatchSize = (int)batchSize.Value;
             settings.MaxRetries = (int)retries.Value;
+
+            var account = accountBox.Text.Trim();
+            if (account.Length > 0 && !SteamAccount.IsValidName(account))
+            {
+                ThemedMessage.Show("A Steam account name has only letters, digits and underscores. " +
+                                   "Enter the account name you sign in to Steam with, not your profile name.",
+                    "Steam account", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            settings.SteamAccount = account;
+            settings.SteamAccountUse = accountUseCombo.SelectedIndex == 1 ? SteamAccount.UseAlways : SteamAccount.UseForFailed;
             settings.CleanupAfterInstall = cleanupBox.Checked;
             settings.SkipInstalledMods = skipInstalledBox.Checked;
             if (largeCheckCombo.SelectedIndex >= 0) settings.LargeRequirementCheck = LargeCheckValues[largeCheckCombo.SelectedIndex];

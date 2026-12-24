@@ -2575,7 +2575,9 @@ namespace WorkshopManager
                     CleanupWorkshopFiles = cleanupCheckBox.Checked,
                     SkipInstalledMods = skipInstalledCheckBox.Checked,
                     BatchSize = settings.BatchSize,
-                    MaxRetries = settings.MaxRetries
+                    MaxRetries = settings.MaxRetries,
+                    SteamAccount = settings.SteamAccount ?? "",
+                    SteamAccountUse = settings.SteamAccountUse ?? SteamAccount.UseForFailed
                 };
 
                 // Requirements first, so missing mods can still join this run.
@@ -2610,8 +2612,15 @@ namespace WorkshopManager
                     // not be put in place needs its files free and writable
                     (result.FailedRemoved > 0
                         ? $" {result.FailedRemoved} mod(s) are no longer on the Workshop." : "") +
-                    (result.Failed > result.FailedAfterDownload + result.FailedRemoved
-                        ? " Mods that could not be downloaded may require a Steam login." : "") +
+                    (result.AccountSignInFailed
+                        ? " SteamCMD could not sign in to your Steam account - sign in again under Settings > Downloading." : "") +
+                    (result.Failed > result.FailedAfterDownload + result.FailedRemoved && !result.AccountSignInFailed
+                        ? (result.AccountUsed
+                            ? " Some mods failed with your Steam account as well - it may not own the game."
+                            : string.IsNullOrEmpty(settings.SteamAccount)
+                                ? " Mods that could not be downloaded may need a Steam account: see Settings > Downloading."
+                                : " Mods that could not be downloaded may require a Steam login.")
+                        : "") +
                     (result.FailedAfterDownload > 0
                         ? $" {result.FailedAfterDownload} mod(s) were downloaded but could not be put in place - " +
                           "is the game running, or a file of the mod open? The previous version stays as it was."

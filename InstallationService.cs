@@ -25,6 +25,12 @@ namespace WorkshopManager
         public bool SkipInstalledMods { get; set; } = true;
         public int BatchSize { get; set; } = 30;
         public int MaxRetries { get; set; } = 2;
+
+        /// <summary>Steam account SteamCMD is signed in with; empty for anonymous only.</summary>
+        public string SteamAccount { get; set; } = "";
+
+        /// <summary>When the account is used: SteamAccount.UseForFailed or SteamAccount.UseAlways.</summary>
+        public string SteamAccountUse { get; set; } = WorkshopManager.SteamAccount.UseForFailed;
     }
 
     public class InstallationResult
@@ -32,6 +38,12 @@ namespace WorkshopManager
         public int Installed { get; set; }
         public int Skipped { get; set; }
         public int Failed { get; set; }
+
+        /// <summary>True if SteamCMD could not sign in to the Steam account given - expired or never done.</summary>
+        public bool AccountSignInFailed { get; set; }
+
+        /// <summary>True if the Steam account was used for some downloads in this run.</summary>
+        public bool AccountUsed { get; set; }
 
         /// <summary>
         /// Of the failed ones, those that were downloaded but could not be
@@ -549,7 +561,7 @@ namespace WorkshopManager
                     cancellationToken.ThrowIfCancellationRequested();
 
                     var batch = pending.Skip(offset).Take(batchSize).ToList();
-                    await DownloadBatchAsync(batch, options.MaxRetries, installProgress, progress,
+                    await DownloadBatchAsync(batch, options, result, installProgress, progress,
                         cancellationToken, statusChanged);
 
                     foreach (var mod in batch)
@@ -637,13 +649,24 @@ namespace WorkshopManager
 
         private async Task DownloadBatchAsync(
             List<WorkshopItem> batch,
-            int maxRetries,
+            InstallationOptions options,
+            InstallationResult result,
             InstallationProgress installProgress,
             IProgress<InstallationProgress> progress,
             CancellationToken cancellationToken,
             Action<WorkshopItem> statusChanged)
         {
             var remaining = batch.ToList();
+            var maxRetries = options.MaxRetries;
+
+            // The Steam account, if one is set and its sign-in has not failed
+            // earlier in this run: for every download, or - the default - only
+            // for the mods that could not be downloaded anonymously.
+            var account = SteamAccount.IsValidName(options.SteamAccount) && !result.AccountSignInFailed
+                ? options.SteamAccount
+                : null;
+            var accountFirst = account != null && options.SteamAccountUse == SteamAccount.UseAlways;
+            if (accountFirst) result.AccountUsed = true;
 
             for (int attempt = 0; attempt <= maxRetries && remaining.Count > 0; attempt++)
             {
@@ -670,9 +693,41 @@ namespace WorkshopManager
                                    "after \"Clean up workshop files\"); removed it, so they are downloaded again");
                 }
 
-                await RunSteamCmdAsync(CollectionService.GenerateScript(remaining), cancellationToken);
+                if (!await RunSteamCmdAsync(CollectionService.GenerateScript(remaining, accountFirst ? account : null),
+                        accountFirst ? account : null, cancellationToken))
+                {
+                    // The sign-in failed, so nothing was downloaded: the same
+                    // attempt again anonymously, and the rest of the run too
+                    NoteSignInFailed(result);
+                    accountFirst = false;
+                    account = null;
+                    attempt--;
+                    continue;
+                }
 
                 remaining = remaining.Where(mod => !DownloadSucceeded(mod)).ToList();
+            }
+
+            // Mods SteamCMD could not fetch anonymously: once more, signed in
+            var triedWithAccount = accountFirst;
+            if (remaining.Count > 0 && account != null && !accountFirst && !result.AccountSignInFailed)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                logger.Info($"Trying {remaining.Count} mod(s) again with the Steam account set in the settings");
+                installProgress.CurrentOperation = $"Downloading {remaining.Count} mods with your Steam account...";
+                progress.Report(installProgress);
+                result.AccountUsed = true;
+                triedWithAccount = true;
+
+                ForgetStaleWorkshopState(Path.GetDirectoryName(steamCmdPath), remaining);
+                if (await RunSteamCmdAsync(CollectionService.GenerateScript(remaining, account), account, cancellationToken))
+                {
+                    remaining = remaining.Where(mod => !DownloadSucceeded(mod)).ToList();
+                }
+                else
+                {
+                    NoteSignInFailed(result);
+                }
             }
 
             foreach (var mod in remaining)
@@ -680,8 +735,19 @@ namespace WorkshopManager
                 mod.Status = WorkshopItemStatus.Failed;
                 statusChanged?.Invoke(mod);
                 logger.Error($"Download failed for mod {mod.ModId} ({mod.Title}) after retries. " +
-                             "The item may require a Steam login or is no longer available.");
+                             (triedWithAccount && !result.AccountSignInFailed
+                                 ? "It failed with the Steam account as well: the account may not own the game, or the item is no longer available."
+                                 : "The item may require a Steam login or is no longer available."));
             }
+        }
+
+        private void NoteSignInFailed(InstallationResult result)
+        {
+            if (result.AccountSignInFailed) return;
+            result.AccountSignInFailed = true;
+            logger.Warning("SteamCMD could not sign in to the Steam account set in the settings - the sign-in has " +
+                           "expired or was never made. Sign in again under Settings > Downloading. " +
+                           "The rest of this run does without the account.");
         }
 
         /// <summary>
@@ -747,8 +813,13 @@ namespace WorkshopManager
             return Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any();
         }
 
-        private async Task RunSteamCmdAsync(string scriptContent, CancellationToken cancellationToken)
+        /// <summary>
+        /// Runs a SteamCMD script. False if SteamCMD could not sign in to the
+        /// given account; with no account, always true.
+        /// </summary>
+        private async Task<bool> RunSteamCmdAsync(string scriptContent, string account, CancellationToken cancellationToken)
         {
+            var signInFailed = false;
             string scriptPath = Path.Combine(Path.GetTempPath(), $"workshop_script_{Guid.NewGuid():N}.txt");
             await File.WriteAllTextAsync(scriptPath, scriptContent, cancellationToken);
 
@@ -774,8 +845,11 @@ namespace WorkshopManager
 
                 process.OutputDataReceived += (s, e) =>
                 {
-                    if (!string.IsNullOrEmpty(e.Data))
-                        logger.Info($"SteamCMD: {e.Data}");
+                    if (string.IsNullOrEmpty(e.Data)) return;
+                    if (account != null && SteamAccount.IsSignInFailure(e.Data)) signInFailed = true;
+
+                    // The account name stays out of the log, which people show to others
+                    logger.Info($"SteamCMD: {SteamAccount.Mask(e.Data, account)}");
                 };
 
                 process.Exited += (s, e) => tcs.TrySetResult(true);
@@ -807,6 +881,7 @@ namespace WorkshopManager
             {
                 try { File.Delete(scriptPath); } catch { }
             }
+            return !signInFailed;
         }
 
         private async Task InstallModAsync(WorkshopItem mod, InstallationResult result, CancellationToken cancellationToken)

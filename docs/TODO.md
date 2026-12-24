@@ -451,9 +451,20 @@ session measured on disk.
   puts "login <username> <password>" in plain text, and it recommends a
   separate account. Plan: the app never sees or stores the password - the
   user signs in once in a visible SteamCMD window, scripts then use
-  "login <username>" with @NoPromptForPassword 1. Whether that works
-  without the password, and what happens to the running Steam client, is
-  to be tried by Vijabei before any code is written. Found: "SteamCMD's record ... listed mods whose files are gone"
+  "login <username>" with @NoPromptForPassword 1. Tried by Vijabei on
+  2026-12-24: after one sign-in in SteamCMD, "+@NoPromptForPassword 1
+  +login <name> +quit" answered "Logged in OK" without a password, and the
+  Steam client and the web stayed signed in.
+  Built on `beta` for RC3: SteamAccount (name check: letters, digits,
+  underscore; login line; sign-in failure and success lines; masking the
+  name as <account> in the log; password-free CheckAsync; OpenSignInWindow
+  "+login <name> +quit" in a visible window). Settings: "Steam account",
+  "Sign in...", state line, "Use the account" (Only for mods that fail
+  without it / For every download), help icons; window 820 high. Runs:
+  default = anonymous with retries, then one signed-in run for the rest;
+  "always" = signed in from the start; a failed sign-in is warned once,
+  the rest of the run goes anonymous, the end message asks to sign in
+  again. Harness with two fake SteamCMDs: 16 checks passed. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:

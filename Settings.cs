@@ -38,6 +38,20 @@ namespace WorkshopManager
         /// <summary>How often a failed download is retried before giving up.</summary>
         public int MaxRetries { get; set; } = 2;
 
+        /// <summary>
+        /// Steam account SteamCMD signs in with, for mods that cannot be
+        /// downloaded anonymously. Only the name - the password is never
+        /// stored: the user signs in once in a SteamCMD window, and SteamCMD
+        /// keeps that sign-in in its own folder. Empty: anonymous only.
+        /// </summary>
+        public string SteamAccount { get; set; } = "";
+
+        /// <summary>
+        /// When the account is used: "Retry" (default) only for the mods that
+        /// failed anonymously, "Always" for every download.
+        /// </summary>
+        public string SteamAccountUse { get; set; } = WorkshopManager.SteamAccount.UseForFailed;
+
         // Internal browser
         public string BrowserHomeUrl { get; set; } = "https://steamcommunity.com/workshop/";
 
