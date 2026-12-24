@@ -474,7 +474,16 @@ session measured on disk.
   "WorkshopItemDetails" (seen in its appworkshop_4348910.acf), and the RC2
   check searched the whole file. Fixed on `beta` for RC4: a working sign-in
   is saved at once; only "WorkshopItemsInstalled" counts (harness with a
-  copy of that record). Found: "SteamCMD's record ... listed mods whose files are gone"
+  copy of that record).
+  Then, still with RC3 and the name saved: anonymous three times, "Trying 1
+  mod(s) again with the Steam account", signed in, installed - the account
+  download works on Windows. Name masked; but SteamCMD also logs the Steam
+  ID ("[U:1:...]") - masked as well for RC4. Vijabei: the column lines in
+  the empty part of the list (from DarkMode_Explorer, RC1) do not fit the
+  clean look. Test window on Rechenkraft (deleted after): no theme / CFD =
+  no lines but light scroll bar; Explorer / ItemsView = dark bar with
+  lines; Explorer plus painting the area below the last row = dark bar, no
+  lines, also for an empty list. Built into Theme (EmptyAreaFiller) for RC4. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:

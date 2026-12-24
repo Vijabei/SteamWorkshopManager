@@ -671,6 +671,85 @@ namespace WorkshopManager
             // from there, every time after Windows has painted it.
             if (listView.IsHandleCreated) HeaderFiller.Attach(listView);
             listView.HandleCreated += (s, e) => HeaderFiller.Attach(listView);
+
+            // The dark theme that darkens the scroll bars also draws column
+            // lines in the empty part below the last row; that part is
+            // painted over in the list's own colour (Vijabei, RC3: "passen
+            // nicht zum cleanen Setup")
+            if (listView.IsHandleCreated) EmptyAreaFiller.Attach(listView);
+            listView.HandleCreated += (s, e) => EmptyAreaFiller.Attach(listView);
+        }
+
+        /// <summary>
+        /// Paints the part of a list below its last row in the list's
+        /// background colour, after every repaint by Windows. Tested on
+        /// Windows 11 against DarkMode_Explorer: its column lines in the empty
+        /// part are gone, the dark scroll bar stays, an empty list is clean.
+        /// </summary>
+        private sealed class EmptyAreaFiller : NativeWindow
+        {
+            private const int WmPaint = 0x000F, WmEraseBkgnd = 0x0014, LvmGetHeader = 0x101F;
+
+            [StructLayout(LayoutKind.Sequential)]
+            private struct WindowRect { public int Left, Top, Right, Bottom; }
+
+            [DllImport("user32.dll")]
+            private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
+
+            [DllImport("user32.dll")]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            private static extern bool GetWindowRect(IntPtr hwnd, out WindowRect rect);
+
+            private readonly ListView list;
+
+            private EmptyAreaFiller(ListView list) => this.list = list;
+
+            public static void Attach(ListView listView)
+            {
+                try
+                {
+                    var filler = new EmptyAreaFiller(listView);
+                    filler.AssignHandle(listView.Handle);
+                    listView.HandleDestroyed += (s, e) => filler.ReleaseHandle();
+                }
+                catch
+                {
+                    // Cosmetic only
+                }
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if (m.Msg is WmPaint or WmEraseBkgnd) PaintEmpty();
+            }
+
+            private int HeaderBottom()
+            {
+                var header = SendMessage(list.Handle, LvmGetHeader, IntPtr.Zero, IntPtr.Zero);
+                if (header == IntPtr.Zero || !GetWindowRect(header, out var r)) return 0;
+                return list.PointToClient(new Point(r.Left, r.Bottom)).Y;
+            }
+
+            private void PaintEmpty()
+            {
+                try
+                {
+                    var headerBottom = HeaderBottom();
+                    var top = list.Items.Count > 0 ? list.GetItemRect(list.Items.Count - 1).Bottom : headerBottom;
+                    top = Math.Max(top, headerBottom);
+                    var client = list.ClientRectangle;
+                    if (top >= client.Bottom) return;
+
+                    using var g = Graphics.FromHwnd(list.Handle);
+                    using var brush = new SolidBrush(list.BackColor);
+                    g.FillRectangle(brush, new Rectangle(client.Left, top, client.Width, client.Bottom - top));
+                }
+                catch
+                {
+                    // Cosmetic only
+                }
+            }
         }
 
         /// <summary>

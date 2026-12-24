@@ -29,6 +29,7 @@ namespace WorkshopManager
         // Steam account names are letters, digits and underscores. Anything
         // else is refused, so nothing but a name can end up in a script line.
         private static readonly Regex validName = new("^[A-Za-z0-9_]{2,64}$");
+        private static readonly Regex steamId = new(@"\[U:\d+:\d+\]");
 
         public static bool IsValidName(string name) => !string.IsNullOrEmpty(name) && validName.IsMatch(name);
 
@@ -123,7 +124,11 @@ namespace WorkshopManager
         public static string Mask(string line, string account)
         {
             if (string.IsNullOrEmpty(line) || !IsValidName(account)) return line;
-            return Regex.Replace(line, Regex.Escape(account), "<account>", RegexOptions.IgnoreCase);
+            line = Regex.Replace(line, Regex.Escape(account), "<account>", RegexOptions.IgnoreCase);
+
+            // SteamCMD also names the account's Steam ID - "[U:1:9472823]" -
+            // which identifies it just as well (seen 2026-12-24)
+            return steamId.Replace(line, "[U:1:<id>]");
         }
     }
 }
