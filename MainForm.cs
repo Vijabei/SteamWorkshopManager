@@ -2762,22 +2762,25 @@ namespace WorkshopManager
 
         private void CancelInstallation(object sender, EventArgs e)
         {
-            if (!cancelNeedsConfirmation)
+            if (cancelNeedsConfirmation &&
+                ThemedMessage.Show(
+                    "Are you sure you want to cancel the running operation?",
+                    "Confirm Cancellation",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) != DialogResult.Yes)
             {
-                cancellationTokenSource?.Cancel();
-                UpdateStatus("Cancelling...");
                 return;
             }
 
-            if (ThemedMessage.Show(
-                "Are you sure you want to cancel the running operation?",
-                "Confirm Cancellation",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question) == DialogResult.Yes)
-            {
-                cancellationTokenSource?.Cancel();
-                UpdateStatus("Cancelling...");
-            }
+            // The run may have ended while the question was open: then there
+            // is nothing left to stop, and "Cancelling..." would stay on screen
+            if (!cancelButton.Enabled) return;
+
+            // The status first: Cancel() can run the whole wind-down at once,
+            // "Ready" included, before it returns. Set afterwards, "Cancelling..."
+            // stayed on screen after the run had ended (seen with RC4).
+            UpdateStatus("Cancelling...");
+            cancellationTokenSource?.Cancel();
         }
 
         private void UpdateProgress(InstallationProgress progress)

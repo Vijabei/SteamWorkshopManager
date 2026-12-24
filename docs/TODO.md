@@ -493,7 +493,15 @@ session measured on disk.
   docs/release-notes/v1.4.0.md (everything since 1.3.0, thanks to GSUser43
   and kianasimp). The workflow tags the commit and creates a draft;
   Vijabei publishes it on GitHub. After that: merge `beta` into `main`
-  (starts the daily canary), close #4, write the roadmap. Found: "SteamCMD's record ... listed mods whose files are gone"
+  (starts the daily canary), close #4, write the roadmap.
+- **"Cancelling..." stayed after a cancelled run (found in Vijabei's README
+  screenshot, RC4, cancel at 11:18:46):** CancelInstallation called
+  Cancel() and only then set the status; Cancel() can run the whole
+  wind-down at once on the UI thread - "Ready" included - so "Cancelling..."
+  overwrote it. Also, "Yes" after the run had ended cancelled nothing but
+  set the status. Fixed on `beta` (after the 1.4.0 draft): status first, and
+  nothing once the run is over. Test program on Rechenkraft (deleted
+  after): old order leaves "Cancelling...", new order "Ready". Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
