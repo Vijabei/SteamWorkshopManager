@@ -47,30 +47,39 @@ the `beta` branch; `main` gets it with each stable release. What comes after
   Vijabei wants to look into it. To confirm: archive two mods with the same
   title from one collection on Windows and check both folders.
 
-## Code signing (SignPath Foundation)
+## Code signing
 
-The application form has been walked through; what remains is submitting it
-and what follows approval.
+**SignPath Foundation: applied, declined (answer received 2026-12-24).**
+The Foundation signs only projects with established public trust and
+visibility - GitHub stars, forks, contributors, external articles or
+discussions (Reddit, YouTube ...), sustained activity. The project does not
+show enough of that yet; this was explicitly not a judgment on its quality.
+A new application is welcome once it is better known. SignPath's paid
+subscription would be possible without that.
 
-- **Project name to give: `SoftKnight Workshop Manager`.** The form asks for a
-  name a search engine can identify. Searching "Workshop Manager" does not find
-  this project - it returns an unrelated `SecMeyo/WorkshopManager` and a row of
-  similarly named tools. With "SoftKnight" in front, softknight.de is the first
-  three results.
-- **Attribution goes up only after a certificate is issued**, not before. The
-  wording is fixed: *"Free code signing provided by SignPath.io, certificate by
-  SignPath Foundation"*, on the homepage and the download page, under a heading
-  "Code signing policy".
-- **Then**: add a signing step to `.github/workflows/release.yml`, between
-  packaging and the release. Every signing needs manual approval, which fits the
-  draft-release model already in place.
-- Disclose if asked: the app's own source is Apache 2.0 and Newtonsoft.Json is
-  MIT, but Microsoft's WebView2 SDK ships under Microsoft's own terms rather
-  than an OSI licence. True of essentially every Windows app that embeds a
-  browser.
-- Expectation to keep: signing does **not** remove the SmartScreen warning
-  immediately. Since 2024 not even an EV certificate does. It replaces "unknown
-  publisher" with a name and starts the reputation building.
+What follows from it:
+
+- **For now the releases stay unsigned.** Windows SmartScreen shows "unknown
+  publisher" on first start; the README and softknight.de should say how to
+  get past it, plainly.
+- **Reapply when the signals are there.** What counts: stars and forks on
+  GitHub, mentions outside GitHub (Workshop guides, Reddit, YouTube), and a
+  steady release history - 1.4.0 with its betas helps. Keep the project
+  name for the form: `SoftKnight Workshop Manager` (a search for "Workshop
+  Manager" alone finds unrelated tools).
+- **Paid alternatives, to compare before deciding** (not checked yet: prices
+  and who qualifies change): SignPath's own subscription; Microsoft's
+  Trusted Signing (Azure), whose identity check has long been limited by
+  country; certificates for open-source developers from commercial CAs,
+  some offered at a reduced price with identity verification.
+- **Unchanged from the application:** attribution only after a certificate
+  is issued, worded as SignPath asks; signing then becomes a step in
+  `.github/workflows/release.yml` between packaging and the release, with
+  manual approval, which fits the draft releases. Signing does not remove
+  SmartScreen at once - not even an EV certificate does since 2024 - it
+  gives a name and starts building reputation.
+- Disclose if asked: the app's source is Apache 2.0, Newtonsoft.Json MIT,
+  Microsoft's WebView2 SDK under Microsoft's own terms.
 
 ## Ideas, not scheduled
 
