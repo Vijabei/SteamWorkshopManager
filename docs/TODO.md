@@ -464,7 +464,9 @@ session measured on disk.
   default = anonymous with retries, then one signed-in run for the rest;
   "always" = signed in from the start; a failed sign-in is warned once,
   the rest of the run goes anonymous, the end message asks to sign in
-  again. Harness with two fake SteamCMDs: 16 checks passed. Found: "SteamCMD's record ... listed mods whose files are gone"
+  again. Harness with two fake SteamCMDs: 16 checks passed.
+  RC3 published 2026-12-24; signing in from the settings confirmed by
+  Vijabei on Windows. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
