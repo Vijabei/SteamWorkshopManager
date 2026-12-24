@@ -14,6 +14,7 @@ A Windows application designed to simplify the installation and management of St
 - 📦 Local collection processing via the official Steam Web API (linked collections supported - you choose which to include, no scraping)
 - 👤 Import your subscribed items from your Steam profile (all pages, using your own browser session)
 - ⬇️ One-click SteamCMD download and setup
+- 🔑 Downloads with your own Steam account, if you want, for mods that cannot be downloaded anonymously
 - 🔁 Batched downloads with automatic retries — reliable even for large collections
 - 🔍 Mod list with titles, sizes, update dates, and installed/update-available status
 - 🖼️ Detail pane per mod — preview image, tags and the full Workshop description, rendered from Steam's BBCode instead of showing raw markup
@@ -33,11 +34,11 @@ A Windows application designed to simplify the installation and management of St
 ## Prerequisites
 
 - Windows 64-bit operating system
-- [.NET 8.0 Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 8.0 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
 - [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on Windows 10/11; only needed for the built-in browser)
 - Sufficient disk space for mod downloads
 
-SteamCMD is **not** required upfront — the app can download and set it up for you via the "Get SteamCMD" button.
+SteamCMD is **not** required upfront — the app can download and set it up for you with **Download it for me** in the settings.
 
 ## Getting Started
 
@@ -66,9 +67,9 @@ Each mod's `mod_<id>.info` records what Steam knows about it: title, dates, size
 ## Notes on Steam usage
 
 - Collections are resolved through the official, public Steam Web API — no login and no API key. The Workshop page itself is read once per mod, for its requirements; the same request yields the gallery and the authors, so archiving needs no second one. Steam answers only about 20 such pages in a row and then refuses for a while; the app then waits and continues, which makes large collections slow to check. The limit covers only the mods' own pages, so browsing the Workshop in the built-in browser goes on. For more than 20 mods the app asks whether to check all at once, in steps with a pause, or before installing.
-- Downloads use SteamCMD with anonymous login. Some games do not allow anonymous workshop downloads; affected items are reported as failed in the mod list.
+- Downloads use SteamCMD with anonymous login. Some mods cannot be downloaded that way, for instance those of games you have to own. For these you can enter your Steam account under **Settings → Downloading** and click **Sign in...**; by default the account is used only for the mods that failed anonymously. Without an account, such mods are reported as failed in the mod list.
 - Downloads run in small batches with automatic retries to stay well within Steam's limits.
-- Your Steam credentials are never requested or stored by this application.
+- The app never sees or stores your Steam password. You type it, and the Steam Guard code if asked, in SteamCMD's own window, and SteamCMD keeps the sign-in. The app stores only the account name, and shows it as `<account>` in the log.
 
 ## Building from Source
 
