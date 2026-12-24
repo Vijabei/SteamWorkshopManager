@@ -487,8 +487,13 @@ session measured on disk.
   RC4 published 2026-12-24. Log check on Windows: mod 3831464547 (game
   4348910) failed anonymously three times ("No Connection"), then "Logging
   in using cached credentials", "Logged in OK", installed; no "SteamCMD's
-  record" warning, account name and Steam ID only masked. Left: saving
-  without "Save" and the empty list area (by eye). Found: "SteamCMD's record ... listed mods whose files are gone"
+  record" warning, account name and Steam ID only masked. Saving without
+  "Save" and the empty list area confirmed by Vijabei - RC4 passed.
+- **1.4.0 prepared 2026-12-24:** version 1.4.0, notes in
+  docs/release-notes/v1.4.0.md (everything since 1.3.0, thanks to GSUser43
+  and kianasimp). The workflow tags the commit and creates a draft;
+  Vijabei publishes it on GitHub. After that: merge `beta` into `main`
+  (starts the daily canary), close #4, write the roadmap. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
