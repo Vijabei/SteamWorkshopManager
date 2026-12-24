@@ -1,0 +1,57 @@
+# Weekly download log: GitHub keeps each release's download count but no
+# history, so once a week the counts are appended to downloads.csv on the
+# branch "stats", with an overview in its README. That branch holds nothing
+# else, so the weekly commits stay out of the project's history.
+#
+# Scheduled runs only start from the default branch, so this begins once it
+# is on main. It can also be started by hand.
+name: Download log
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'   # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-log
+  cancel-in-progress: false
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Append this week's counts to the branch "stats"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          script="$PWD/.github/scripts/download_stats.py"
+          mkdir log && cd log
+          git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth=1 origin stats; then
+            git checkout -q -b stats FETCH_HEAD
+          else
+            git checkout -q --orphan stats
+          fi
+
+          python3 -I "$script" "$REPO" .
+
+          git add downloads.csv README.md
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Download log $(date -u +%F)"
+          git push -q origin HEAD:stats

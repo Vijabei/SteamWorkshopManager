@@ -514,7 +514,17 @@ session measured on disk.
   per mod, per-game folders (#9), linked collections review with previews
   (#8), optional Web API key and all mods of an author, translations,
   Created By for every mod, GMod .gma names, same-named mods, server
-  deployment as an idea. Found: "SteamCMD's record ... listed mods whose files are gone"
+  deployment as an idea.
+- **Download log (Vijabei, 2026-12-24).** GitHub counts downloads per
+  release (1,597 in all on 24 December, 1,211 of them 1.3.0) but keeps no
+  history. .github/workflows/download-stats.yml runs every Monday 06:17 UTC
+  (and by hand), runs .github/scripts/download_stats.py and commits
+  downloads.csv (one row per release and run) and a README overview with
+  the growth since the last run to the branch "stats" - nothing else on
+  that branch. Counts are downloads, not installations; the app's updater
+  downloads a release too. Scheduled runs start once the workflow is on
+  main. Script tried here against the live counts, twice (growth column).
+  Telemetry from the app (opt-in) not pursued for now. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:
