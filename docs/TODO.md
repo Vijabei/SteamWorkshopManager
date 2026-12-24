@@ -531,8 +531,8 @@ session measured on disk.
   the project, embedded as WorkshopManager.app.ico, Theme.AppIcon set on
   every form in Theme.Apply. Checked: the built exe holds RT_GROUP_ICON with
   all 9 sizes. Not yet seen on Windows. Comes with the first build after
-  1.4.0. Open: whether the icon falls under Apache 2.0 like the code or
-  stays with all rights reserved - Vijabei to decide. Found: "SteamCMD's record ... listed mods whose files are gone"
+  1.4.0. Licence decided by Vijabei: all rights reserved, not Apache 2.0 -
+  stated in NOTICE, README (License) and assets/icon/README.md. Found: "SteamCMD's record ... listed mods whose files are gone"
   24 times - ForgetStaleWorkshopState removed the record whenever a mod of
   the batch had no files, which is true of every mod about to be downloaded.
   Fixed on `beta` (for RC2): only when the record lists such a mod (harness:

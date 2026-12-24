@@ -129,6 +129,11 @@ commercially. In return the license asks that you keep the copyright and
 license notices, state which files you changed, and accept that the software
 comes with no warranty. It also grants you the relevant patent rights.
 
+**Not included:** the application icon, the knight's helmet
+(`assets/icon/`, `Resources/app.ico`). All rights to it are reserved; forks
+and other works based on Workshop Manager need an icon of their own. See
+[NOTICE](NOTICE).
+
 Versions up to and including 1.1.0 were published under CC BY-NC 4.0. Anyone
 who received a copy under that license keeps those rights; everything from
 here on is Apache 2.0.
