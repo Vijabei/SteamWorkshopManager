@@ -6,18 +6,23 @@ the `beta` branch; `main` gets it with each stable release. What comes after
 
 ## Release of 1.4.0 (25 December)
 
-- **Publish the draft** "Workshop Manager 1.4.0" on GitHub - Vijabei, at
-  00:00 UTC (01:00 in Germany). The draft and the tag `v1.4.0` point at
+- **Published** by Vijabei on 2026-12-25 at 00:05:45 UTC; GitHub lists it as
+  the latest release, which is what the updater reads. Was: publish the draft
+  at 00:00 UTC (01:00 in Germany). The draft and the tag `v1.4.0` point at
   2555b9c on `beta`; this session may not edit releases or delete tags.
-- **Then, with Vijabei's word: merge `beta` into `main`** - a fast-forward,
-  `main` is behind. That brings the README screenshot, the roadmap and the
+- **Done 2026-12-25 with Vijabei's word: `main` fast-forwarded to `beta`**
+  (the 1.4.0 commit plus the commits collected for 1.4.1). That brings the README screenshot, the roadmap and the
   icon notice to the front page, and starts the scheduled workflows.
 - **Start the download log once by hand** (Actions -> "Download log"), so the
   branch `stats` holds the counts from before the release.
 - **softknight.de:** the website agent takes over the points in
   [website/softknight-1.4.0.md](website/softknight-1.4.0.md).
 
-## In `beta`, not yet released
+## In `beta`, not yet released - collected for 1.4.1
+
+Notes: [release-notes/v1.4.1.md](release-notes/v1.4.1.md). The version in the
+project file stays 1.4.0 until 1.4.1 is built.
+
 
 - **App icon** (the knight's helmet, all rights reserved, see NOTICE): in
   `WorkshopManager.exe` (nine sizes, checked in the built file) and in every
