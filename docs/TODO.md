@@ -29,6 +29,16 @@ project file stays 1.4.0 until 1.4.1 is built.
   `WorkshopManager.exe` (nine sizes, checked in the built file) and in every
   window. Comes with the first build after 1.4.0; not yet seen on Windows.
 
+## Found, not fixed yet
+
+- **"Collect items from all pages" finds nothing on an author's page** (#13,
+  found 2026-12-25). The button appears on every `myworkshopfiles` address, but
+  the script only reads `.workshopItemSubscription`, which author pages do not
+  have; the user gets "No workshop items were found". Checked on the page as
+  served signed out, not in the app. The ids are in the item links, 30 per page;
+  the first seven pages of the author in #13 gave 210 different ids, and with
+  `appid=4000` only Garry's Mod items.
+
 ## Not yet tested
 
 - **Upgrade from 1.3.x with archiving options on:** the one-time notice and

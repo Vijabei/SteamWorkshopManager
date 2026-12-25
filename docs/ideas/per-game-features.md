@@ -54,7 +54,7 @@ At equal scores the smaller effort comes first.
 | 7 | **C2** Requirements from the mod's own files | 5 | 4 | 3 | 9 | F1, F3 |
 | 8 | **D1** Mod sets per game | 5 | 4 | 3 | 9 | F1, B3 |
 | 9 | **C5** Report: gone from Steam | 3 | 2 | 4 | 8 | A1 |
-| 10 | **D5** All mods of an author, for one game | 4 | 2 | 2 | 8 | F1, API key |
+| 10 | **D5** All mods of an author, for one game | 4 | 2 | 2 | 8 | nothing |
 | 11 | **G1** Programs per game | 4 | 2 | 2 | 8 | F1 |
 | 12 | **B2** Single-file mods under a usable name | 4 | 3 | 3 | 8 | F3 |
 | 13 | **B4** Take over mods that are already there | 4 | 3 | 3 | 8 | F1 |
@@ -148,8 +148,14 @@ At equal scores the smaller effort comes first.
   cheap first step towards [rented servers](server-deployment.md).
 - **D4 Share a game's list as a file.** Ids, titles and versions, to load elsewhere.
 - **D5 All mods of an author, for one game.** Asked for in
-  [#13](https://github.com/Vijabei/SteamWorkshopManager/issues/13). Waits for the
-  API key on the roadmap.
+  [#13](https://github.com/Vijabei/SteamWorkshopManager/issues/13). Needs neither #9
+  nor an API key: the author's Workshop pages list everything, 30 per page, and
+  `appid` in the address limits them to one game (checked 2026-12-25, signed out,
+  with the author from the issue). The browser tab already offers *Collect items from
+  all pages* there, but it looks for an element only subscription lists have, and
+  finds nothing. Left to do: read author pages too, accept the pasted address, and in
+  archive mode file the mods under the author's name. *Such a list can include mods
+  other accounts published, probably joint work.*
 
 ### G. Helper programs per game
 
