@@ -52,6 +52,13 @@ namespace WorkshopManager
         private const int PerPage = 30;
         private const int PageDelayMs = 500;
 
+        /// <summary>
+        /// From this many mods the app asks before reading a whole list: the
+        /// favourites of the author in #13 are 3,741 mods, and checking what
+        /// 500 mods require takes hours at Steam's page limit.
+        /// </summary>
+        public const int LargeList = 500;
+
         private static readonly Regex AddressPattern = new(
             @"^(?:https?://)?(?:www\.)?steamcommunity\.com/(?<owner>id/[^/?#\s]+|profiles/\d+)/myworkshopfiles/?(?:\?(?<query>[^#\s]*))?(?:#\S*)?$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -117,10 +124,14 @@ namespace WorkshopManager
 
         /// <summary>
         /// Reads every page of a public list. Throws when a page cannot be
-        /// read, so half a list never passes for a whole one.
+        /// read, so half a list never passes for a whole one. With
+        /// <paramref name="confirmLarge"/>, a list of <see cref="LargeList"/>
+        /// mods or more is read on only if it returns true for the count
+        /// Steam gives on the first page; otherwise the read is cancelled.
         /// </summary>
         public static async Task<WorkshopList> ReadAllAsync(
-            string address, CancellationToken cancellationToken, IProgress<string> status = null)
+            string address, CancellationToken cancellationToken, IProgress<string> status = null,
+            Func<int, bool> confirmLarge = null)
         {
             var list = new WorkshopList();
             var seen = new HashSet<string>();
@@ -146,6 +157,11 @@ namespace WorkshopManager
                     list.OwnerName = owner;
                     list.Total = ParseTotal(html);
                     pages = Math.Max(1, (list.Total + PerPage - 1) / PerPage);
+
+                    if (list.Total >= LargeList && confirmLarge != null && !confirmLarge(list.Total))
+                    {
+                        throw new OperationCanceledException("The user chose not to read the whole list.");
+                    }
                 }
 
                 list.Ids.AddRange(ParseItemIds(html).Where(seen.Add));
@@ -213,6 +229,7 @@ namespace WorkshopManager
         /// </summary>
         public const string CollectScript = @"
 (async () => {
+    window.__wmCollectCancel = false;
     try {
         const parseIds = (doc) => {
             const subscribed = Array.from(doc.querySelectorAll('.workshopItemSubscription'))
@@ -246,6 +263,10 @@ namespace WorkshopManager
         url.searchParams.set('numperpage', String(perPage));
 
         for (let p = 1; p <= totalPages; p++) {
+            if (window.__wmCollectCancel) {
+                window.chrome.webview.postMessage(JSON.stringify({ ok: false, cancelled: true }));
+                return;
+            }
             const current = shown.get('p') || '1';
             if (String(p) === current && shown.get('numperpage') === String(perPage)) continue;
             url.searchParams.set('p', String(p));
@@ -264,6 +285,20 @@ namespace WorkshopManager
     } catch (err) {
         window.chrome.webview.postMessage(JSON.stringify({ ok: false, error: String(err) }));
     }
+})();";
+
+        /// <summary>Stops <see cref="CollectScript"/> before its next page.</summary>
+        public const string CancelCollectScript = "window.__wmCollectCancel = true;";
+
+        /// <summary>
+        /// The number of entries the list on screen says it has, 0 if it does
+        /// not say - read before collecting, to ask about a large list.
+        /// </summary>
+        public const string TotalScript = @"
+(() => {
+    const info = document.querySelector('.workshopBrowsePagingInfo');
+    const nums = ((info ? info.textContent : '').replace(/[.,]/g, '').match(/\d+/g) || []).map(Number);
+    return nums.length ? Math.max(...nums) : 0;
 })();";
     }
 }

@@ -37,6 +37,17 @@ project file stays 1.4.0 until 1.4.1 is built.
   Garry's Mod; the browser script gave the same in Chromium. Subscription
   lists were only checked on made-up pages (45 of 45). Folder rules checked
   with the real `InstallationService`.
+  *Reviewed 2026-12-25 in the release session, decided by Vijabei:* the
+  folder keeps the author's display name ("Dopey" for the address with
+  "Mikethemic" - it can change, a later addition would then get a new
+  folder); from 500 mods on the app asks before reading the whole list (the
+  same author's favourites are 3,741 mods); reading the pages can be
+  cancelled. Checked live: the question comes after the first page (1.7 s
+  for the favourites, declined: cancelled), the 283 of the author are read
+  without it, Cancel during reading stops at once in the app's reader and
+  before the next page in the browser script (Chromium, 4.8 s). The browser
+  collect had a fixed 5-minute limit while the favourites took 292 s; the
+  limit now grows with the list, 10 s a page.
 
 ## Found, not fixed yet
 
@@ -47,6 +58,9 @@ Nothing at the moment.
 - **All mods of an author, in the app on Windows** (#13): paste the address
   into *Add mods*; the button on an author's page; the folder in archive mode;
   and once more a real subscription list, since the script now serves both.
+  Also: the question for a large list (the favourites address) on both ways,
+  *Cancel* while the pages are read, and that the controls come back after.
+  Vijabei tests later, not right away.
 - **Upgrade from 1.3.x with archiving options on:** the one-time notice and
   the start in archive mode on the old folder. Only harness-covered.
 - **"Workshop pages not readable"** message: shows only when Steam changes

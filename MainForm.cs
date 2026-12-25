@@ -1174,19 +1174,46 @@ namespace WorkshopManager
             }
 
             webView.CoreWebView2.WebMessageReceived += Handler;
+            List<WorkshopItem> items = null;
+            BeginListRead();
+            var token = cancellationTokenSource.Token;
 
             try
             {
+                int.TryParse(await webView.CoreWebView2.ExecuteScriptAsync(WorkshopListPages.TotalScript), out var shownTotal);
+                if (shownTotal >= WorkshopListPages.LargeList && !ConfirmLargeList(shownTotal))
+                {
+                    throw new OperationCanceledException();
+                }
+
+                // Cancel stops the script before its next page; the answer
+                // it then sends is not waited for
+                using var stop = token.Register(() =>
+                {
+                    tcs.TrySetCanceled();
+                    BeginInvoke(new Action(async () =>
+                    {
+                        try { await webView.CoreWebView2.ExecuteScriptAsync(WorkshopListPages.CancelCollectScript); }
+                        catch { /* the page may be gone */ }
+                    }));
+                });
+
                 await webView.CoreWebView2.ExecuteScriptAsync(WorkshopListPages.CollectScript);
 
-                var completed = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromMinutes(5)));
+                // About 2.3 s per page measured (3,741 favourites took 292 s),
+                // so a fixed 5 minutes cut the largest lists off; allow 10 s a
+                // page. Cancel ends it sooner.
+                var pages = (shownTotal + 29) / 30;
+                var limit = TimeSpan.FromSeconds(Math.Max(300, pages * 10));
+                var completed = await Task.WhenAny(tcs.Task, Task.Delay(limit));
                 if (completed != tcs.Task)
                 {
                     UpdateStatus("Collecting items timed out");
                     return;
                 }
 
-                var result = JObject.Parse(tcs.Task.Result);
+                var result = JObject.Parse(await tcs.Task);
+                if ((bool?)result["cancelled"] == true) throw new OperationCanceledException();
                 if (!(bool?)result["ok"] ?? true)
                 {
                     UpdateStatus($"Collecting items failed: {result["error"]}");
@@ -1209,11 +1236,13 @@ namespace WorkshopManager
 
                 LogListCount(ids.Count, (int?)result["total"] ?? 0);
                 UpdateStatus($"Found {ids.Count} items, fetching details...");
-                var items = await collectionService.GetDetailsAsync(
-                    ids, CancellationToken.None, new Progress<string>(UpdateStatus), fallbackAppId);
+                items = await collectionService.GetDetailsAsync(
+                    ids, token, new Progress<string>(UpdateStatus), fallbackAppId);
                 if (kind == WorkshopListKind.Published) FileUnderAuthor(items, (string)result["owner"]);
-
-                await CheckAddedModsAsync(AddItemsToList(items));
+            }
+            catch (OperationCanceledException)
+            {
+                ListReadCancelled();
             }
             catch (Exception ex)
             {
@@ -1224,7 +1253,10 @@ namespace WorkshopManager
             {
                 webView.CoreWebView2.WebMessageReceived -= Handler;
                 browserStatusLabel.Text = "";
+                EndListRead();
             }
+
+            if (items != null) await CheckAddedModsAsync(AddItemsToList(items));
         }
 
         #endregion
@@ -1247,11 +1279,13 @@ namespace WorkshopManager
                 return;
             }
 
-            addUrlButton.Enabled = false;
+            List<WorkshopItem> items = null;
+            BeginListRead();
             try
             {
+                var token = cancellationTokenSource.Token;
                 var progress = new Progress<string>(UpdateStatus);
-                var list = await WorkshopListPages.ReadAllAsync(address, CancellationToken.None, progress);
+                var list = await WorkshopListPages.ReadAllAsync(address, token, progress, ConfirmLargeList);
 
                 if (list.Ids.Count == 0)
                 {
@@ -1263,13 +1297,12 @@ namespace WorkshopManager
                 }
 
                 LogListCount(list.Ids.Count, list.Total);
-                var items = await collectionService.GetDetailsAsync(list.Ids, CancellationToken.None, progress);
+                items = await collectionService.GetDetailsAsync(list.Ids, token, progress);
                 if (kind == WorkshopListKind.Published) FileUnderAuthor(items, list.OwnerName);
-
-                var added = AddItemsToList(items);
-                urlBox.Clear();
-
-                await CheckAddedModsAsync(added);
+            }
+            catch (OperationCanceledException)
+            {
+                ListReadCancelled();
             }
             catch (Exception ex)
             {
@@ -1281,8 +1314,50 @@ namespace WorkshopManager
             }
             finally
             {
-                addUrlButton.Enabled = true;
+                EndListRead();
             }
+
+            if (items == null) return;
+            var added = AddItemsToList(items);
+            urlBox.Clear();
+            await CheckAddedModsAsync(added);
+        }
+
+        /// <summary>
+        /// Reading a list's pages can take minutes; the controls are locked
+        /// and Cancel stops it, as during a requirement check.
+        /// </summary>
+        private void BeginListRead()
+        {
+            SetControlsEnabled(false);
+            cancellationTokenSource = new CancellationTokenSource();
+            cancelButton.Enabled = true;
+        }
+
+        private void EndListRead()
+        {
+            SetControlsEnabled(true);
+            cancelButton.Enabled = false;
+            ModListSelectionChanged(null, EventArgs.Empty);
+        }
+
+        private void ListReadCancelled()
+        {
+            logger.Info("Reading the Workshop list was cancelled; nothing was added");
+            UpdateStatus("Ready");
+        }
+
+        /// <summary>Asks before a list of thousands of mods is read and checked.</summary>
+        private bool ConfirmLargeList(int total)
+        {
+            if (InvokeRequired) return (bool)Invoke(new Func<int, bool>(ConfirmLargeList), total);
+
+            return ThemedMessage.Show(
+                $"This list has {total:N0} mods.\n\n" +
+                "Reading them all and checking what they require can take a long time - with " +
+                "Steam's limit on page requests, several hours. You can cancel at any time.\n\n" +
+                $"Add all {total:N0} mods?",
+                "Large list", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         }
 
         /// <summary>Has the archive keep an author's mods in one folder.</summary>

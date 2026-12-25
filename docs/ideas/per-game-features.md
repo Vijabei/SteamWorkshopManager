@@ -204,6 +204,62 @@ not built in; LOOT and RimSort are GPL-3.0, so bundling them would need a closer
 
 B5 fits any time after step 3, once two or three layouts have proved the format.
 
+## Second opinion (release session, 2026-12-25)
+
+Written by the session that tested 1.4.0 on Windows, from what those tests
+showed. Agreed with Vijabei to keep it beside the ranking, not to replace it.
+
+**Agreed:** F1 + F2 + A1 first - A1 also answers the library question (the
+library held 331 mods from eight games and throwaway folders after the RC
+tests; *Load installed library* would pour them all into one folder). B1 is
+the most distinctive idea. E1 and E2: call other programs, do not rebuild them.
+
+**Rated differently:**
+
+- **D5 (#13)** was really a gap, not an idea: the button showed on author pages
+  and found nothing (seen with beta.12 on 2026-12-23). Done in `beta` for
+  1.4.1; author pages are not under Steam's page limit, which only covers the
+  pages of single mods (measured 2026-12-21).
+- **C4 Freeze a game:** benefit 3 rather than 4, effort 2 rather than 1. The
+  app never updates on its own, only when *Install Mods* is pressed; freezing
+  only guards against updating the whole list by mistake, and needs a setting,
+  a mark in the list, the update check and the run to respect it.
+- **C1 Game version:** a hint, never a block. Authors often leave old version
+  tags; a mod tagged 1.5 often runs on 1.6. "May not fit" is honest, "does not
+  fit" is not.
+- **C2 Requirements from the mod's files:** RimWorld's About.xml names
+  dependencies by `packageId`, not by Workshop id (sometimes with a Workshop
+  link), so a mapping is needed. And the files exist only after the download,
+  while the check today runs before it, to offer what is missing. Still worth
+  it, because it avoids Steam's page limit.
+- **A4 Account per game** needs no profile: the RC4 log showed three anonymous
+  failures per mod of one game, about 15 s each time, before the account was
+  used. The app can remember that a game needs the account. Effort 1, possible
+  before F1.
+- **G1 Programs per game:** pass path and placeholders as separate arguments,
+  never as one assembled command line - a path with spaces or quotes must not
+  change what runs.
+
+**Missing from the rating:**
+
+- **Testing on Windows belongs in the effort.** Nearly every fault in the 1.4
+  tests showed only on Windows; each new layout needs a real test in the game.
+  B1, B2, F3 and G2: effort +1.
+- **Risk to the user's files**, as a column of its own: B3, C3 and D1 delete or
+  move files in game folders. The suggested order already puts safety first;
+  a column makes it visible.
+- **Extra Workshop page requests**, as a criterion: C1, D5 and C2 need none;
+  anything that reads mod pages meets Steam's limit on large lists.
+- **The translation catalog before the profiles.** Profiles bring many new
+  texts; each one written inline first has to move later.
+- **Profile per game or per installation** decides the settings format, so it
+  comes before F1. Suggestion: each profile gets its own key, with the app id
+  as a field - two RimWorld installations then need no rework.
+
+**Order suggested from here:** 1.4.1 with the icon, D5 (#13) and A4 as an
+automatic memory; then the translation catalog; then F1 + F2 + A1 with
+profile keys; then C1 as a hint, G1, and F3 with B1.
+
 ## Measured: do Workshop tags carry game versions?
 
 2026-12-25, up to 25 trending items per game, key-free details request. A small
