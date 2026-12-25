@@ -13,8 +13,9 @@ the `beta` branch; `main` gets it with each stable release. What comes after
 - **Done 2026-12-25 with Vijabei's word: `main` fast-forwarded to `beta`**
   (the 1.4.0 commit plus the commits collected for 1.4.1). That brings the README screenshot, the roadmap and the
   icon notice to the front page, and starts the scheduled workflows.
-- **Start the download log once by hand** (Actions -> "Download log"), so the
-  branch `stats` holds the counts from before the release.
+- **Download log started by hand on 2026-12-25:** branch `stats` created,
+  1,609 downloads in all, 1.4.0 at 0 right after publishing. The Workshop
+  page check also ran once by hand from `main`: passed.
 - **softknight.de:** the website agent takes over the points in
   [website/softknight-1.4.0.md](website/softknight-1.4.0.md).
 
