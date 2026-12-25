@@ -31,7 +31,7 @@ Status marks: **planned** - agreed, waiting its turn · **to decide** - wanted, 
 ## 5. Faster and more complete with the Steam Web API
 
 - **An optional Steam Web API key of your own.** With a key the app can ask Steam for requirements, gallery and authors of up to many mods per request, without the waits Steam forces on page reading. Without a key everything works as today. The app will come with a step-by-step guide to creating a key; in archive mode it will be recommended. Honest caveat: required **DLC** is not in the API's answer, so it still comes from the mod's page or is left out. The key stays on your computer and is never shared. *planned*
-- **All mods of an author.** Collecting every Workshop item of one author - asked for in #1. The Web API offers this cleanly once a key is set; reading the author's Workshop pages works without one (#13). *planned, order to decide*
+- **All mods of an author.** Collecting every Workshop item of one author - asked for in #1. The Web API offers this cleanly once a key is set; reading the author's Workshop pages works without one (#13). *done in `beta` for 1.4.1, without a key*
 
 ## 6. Smaller things
 

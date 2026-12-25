@@ -198,7 +198,8 @@ namespace WorkshopManager
         /// collection it was added from, when that option is on, otherwise
         /// the game's install folder itself. A mod that came in through a
         /// linked collection goes one level further, into "[linked title]",
-        /// so the collections stay apart.
+        /// so the collections stay apart. A mod added from an author's list
+        /// goes into a folder named after the author (#13).
         /// </summary>
         private static (string Dir, string Collection) CollectionDir(
             ModLayout layout, string gameTarget, WorkshopItem mod, InstalledIndex index)
@@ -206,7 +207,7 @@ namespace WorkshopManager
             if (layout?.CollectionFolders != true) return (gameTarget, "");
 
             var name = SanitiseFolderName(mod.CollectionTitle);
-            if (name.Length == 0) return (gameTarget, "");
+            if (name.Length == 0) return (AuthorDir(gameTarget, mod, index), "");
 
             var dir = Path.Combine(gameTarget, name);
 
@@ -223,6 +224,15 @@ namespace WorkshopManager
             }
 
             return (dir, mod.CollectionTitle);
+        }
+
+        private static string AuthorDir(string gameTarget, WorkshopItem mod, InstalledIndex index)
+        {
+            var name = SanitiseFolderName(mod.AuthorFolder);
+            if (name.Length == 0) return gameTarget;
+
+            var dir = Path.Combine(gameTarget, name);
+            return index.IsModFolder(gameTarget, dir) ? Path.Combine(gameTarget, name + " (author)") : dir;
         }
 
         /// <summary>

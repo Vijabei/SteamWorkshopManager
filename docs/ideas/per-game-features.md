@@ -151,10 +151,7 @@ At equal scores the smaller effort comes first.
   [#13](https://github.com/Vijabei/SteamWorkshopManager/issues/13). Needs neither #9
   nor an API key: the author's Workshop pages list everything, 30 per page, and
   `appid` in the address limits them to one game (checked 2026-12-25, signed out,
-  with the author from the issue). The browser tab already offers *Collect items from
-  all pages* there, but it looks for an element only subscription lists have, and
-  finds nothing. Left to do: read author pages too, accept the pasted address, and in
-  archive mode file the mods under the author's name. *Such a list can include mods
+  with the author from the issue). **Done in `beta` for 1.4.1.** *Such a list can include mods
   other accounts published, probably joint work.*
 
 ### G. Helper programs per game

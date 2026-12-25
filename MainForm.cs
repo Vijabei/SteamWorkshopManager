@@ -656,7 +656,7 @@ namespace WorkshopManager
             browserStatusLabel = new Label
             {
                 UseMnemonic = false, // shows titles and addresses, which may hold "&"
-                Text = "Browse the Steam Workshop; collections and subscription pages can be imported directly.",
+                Text = "Browse the Steam Workshop; collections, subscriptions and an author's items can be imported directly.",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 AutoEllipsis = true
@@ -718,7 +718,7 @@ namespace WorkshopManager
             {
                 Dock = DockStyle.Fill,
                 Margin = new Padding(3),
-                Hint = "Workshop collection or mod URL / id, e.g. https://steamcommunity.com/sharedfiles/filedetails/?id=...",
+                Hint = "URL or id of a mod or collection, or an author's Workshop items, e.g. https://steamcommunity.com/sharedfiles/filedetails/?id=...",
                 HintColor = Theme.TextDim
             };
             urlBox.KeyDown += async (s, e) =>
@@ -1112,7 +1112,8 @@ namespace WorkshopManager
                 addFromBrowserButton.Text = "Add this collection / mod to list";
                 addFromBrowserButton.Enabled = true;
             }
-            else if (url.Contains("/myworkshopfiles"))
+            else if (WorkshopListPages.IsListAddress(url) &&
+                     WorkshopListPages.KindOf(url) != WorkshopListKind.NotMods)
             {
                 currentBrowserAction = BrowserAction.CollectSubscriptions;
                 addFromBrowserButton.Text = "Collect items from all pages";
@@ -1154,58 +1155,15 @@ namespace WorkshopManager
         }
 
         /// <summary>
-        /// Collects workshop item ids from all pages of a "my workshop files"
-        /// listing inside the logged-in browser session. This is the local
-        /// equivalent of the softknight.de Tampermonkey script: pages are
-        /// fetched in the page context (using the user's own session) with a
-        /// polite delay between requests.
+        /// Collects the mods from all pages of the profile list open in the
+        /// browser - subscriptions, or an author's items - with the user's
+        /// own session (WorkshopListPages.CollectScript).
         /// </summary>
         private async Task CollectSubscriptionsAsync()
         {
             browserStatusLabel.Text = "Collecting items from all pages...";
-            UpdateStatus("Collecting subscribed items from browser...");
-
-            const string script = @"
-(async () => {
-    try {
-        const parseIds = (doc) => Array.from(doc.querySelectorAll('.workshopItemSubscription'))
-            .map(el => (el.id.match(/Subscription(\d+)/) || [])[1])
-            .filter(Boolean);
-
-        let totalPages = 1;
-        const pagingInfo = document.querySelector('.workshopBrowsePagingInfo');
-        if (pagingInfo) {
-            const nums = (pagingInfo.textContent.replace(/[.,]/g, '').match(/\d+/g) || []).map(Number);
-            if (nums.length) totalPages = Math.ceil(Math.max(...nums) / 30);
-        }
-
-        // Steam lets the reader pick 10, 20 or 30 per page and keeps the
-        // choice in the address. The page count above assumes 30, so every
-        // page is fetched with 30 - the one on screen included, unless it
-        // already shows 30, or a smaller choice would leave items out.
-        const perPage = 30;
-        const ids = new Set(parseIds(document));
-        const url = new URL(location.href);
-        const shown = new URL(location.href).searchParams;
-        const shownPerPage = Number(shown.get('numperpage') || perPage);
-        url.searchParams.set('numperpage', String(perPage));
-
-        for (let p = 1; p <= totalPages; p++) {
-            const current = shown.get('p') || '1';
-            if (String(p) === current && shownPerPage === perPage) continue;
-            url.searchParams.set('p', String(p));
-            const resp = await fetch(url.toString(), { credentials: 'same-origin' });
-            const doc = new DOMParser().parseFromString(await resp.text(), 'text/html');
-            parseIds(doc).forEach(id => ids.add(id));
-            await new Promise(r => setTimeout(r, 500));
-        }
-
-        const appId = new URLSearchParams(location.search).get('appid') || '';
-        window.chrome.webview.postMessage(JSON.stringify({ ok: true, appId, ids: [...ids] }));
-    } catch (err) {
-        window.chrome.webview.postMessage(JSON.stringify({ ok: false, error: String(err) }));
-    }
-})();";
+            UpdateStatus("Collecting items from browser...");
+            var kind = WorkshopListPages.KindOf(webView.Source?.ToString());
 
             var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -1219,7 +1177,7 @@ namespace WorkshopManager
 
             try
             {
-                await webView.CoreWebView2.ExecuteScriptAsync(script);
+                await webView.CoreWebView2.ExecuteScriptAsync(WorkshopListPages.CollectScript);
 
                 var completed = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromMinutes(5)));
                 if (completed != tcs.Task)
@@ -1243,15 +1201,17 @@ namespace WorkshopManager
                 {
                     UpdateStatus("No workshop items found on this page");
                     ThemedMessage.Show(
-                        "No workshop items were found. Make sure you are viewing a subscription " +
-                        "list (e.g. 'Subscribed Items') for a specific game.",
+                        "No workshop items were found. Make sure you are viewing a list with mods in it: " +
+                        "your subscribed items for a game, or the Workshop items of an author.",
                         "Nothing found", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
+                LogListCount(ids.Count, (int?)result["total"] ?? 0);
                 UpdateStatus($"Found {ids.Count} items, fetching details...");
                 var items = await collectionService.GetDetailsAsync(
                     ids, CancellationToken.None, new Progress<string>(UpdateStatus), fallbackAppId);
+                if (kind == WorkshopListKind.Published) FileUnderAuthor(items, (string)result["owner"]);
 
                 await CheckAddedModsAsync(AddItemsToList(items));
             }
@@ -1271,14 +1231,88 @@ namespace WorkshopManager
 
         #region Mod list
 
+        /// <summary>
+        /// Adds everything a profile's Workshop page lists, read signed out
+        /// from the pasted address (#13).
+        /// </summary>
+        private async Task AddFromListAddressAsync(string address)
+        {
+            var kind = WorkshopListPages.KindOf(address);
+            if (kind == WorkshopListKind.NotMods)
+            {
+                ThemedMessage.Show(
+                    "This page lists collections or guides, not mods. To add a collection, open it and " +
+                    "use its own address.",
+                    "No mods at this address", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            addUrlButton.Enabled = false;
+            try
+            {
+                var progress = new Progress<string>(UpdateStatus);
+                var list = await WorkshopListPages.ReadAllAsync(address, CancellationToken.None, progress);
+
+                if (list.Ids.Count == 0)
+                {
+                    UpdateStatus("Ready");
+                    ThemedMessage.Show(
+                        $"{list.OwnerName} has no public Workshop items at this address.",
+                        "Nothing found", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                LogListCount(list.Ids.Count, list.Total);
+                var items = await collectionService.GetDetailsAsync(list.Ids, CancellationToken.None, progress);
+                if (kind == WorkshopListKind.Published) FileUnderAuthor(items, list.OwnerName);
+
+                var added = AddItemsToList(items);
+                urlBox.Clear();
+
+                await CheckAddedModsAsync(added);
+            }
+            catch (Exception ex)
+            {
+                logger.Error($"Could not read the Workshop list: {ex.Message}");
+                ThemedMessage.Show(
+                    $"Could not read the Workshop items at this address:\n{ex.Message}",
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UpdateStatus("Ready");
+            }
+            finally
+            {
+                addUrlButton.Enabled = true;
+            }
+        }
+
+        /// <summary>Has the archive keep an author's mods in one folder.</summary>
+        private static void FileUnderAuthor(IEnumerable<WorkshopItem> items, string author)
+        {
+            foreach (var item in items) item.AuthorFolder = author ?? "";
+        }
+
+        private void LogListCount(int found, int total)
+        {
+            if (total > found) logger.Warning($"Steam counts {total} items in this list, but shows only {found}");
+            else logger.Info($"Collected {found} items from the list");
+        }
+
         private async Task AddFromInputAsync(string input)
         {
+            if (WorkshopListPages.IsListAddress(input))
+            {
+                await AddFromListAddressAsync(input);
+                return;
+            }
+
             var id = CollectionService.ExtractWorkshopId(input);
             if (id == null)
             {
                 ThemedMessage.Show(
                     "Please enter a Steam Workshop URL or a numeric workshop id.\n" +
-                    "Example: https://steamcommunity.com/sharedfiles/filedetails/?id=123456789",
+                    "Example: https://steamcommunity.com/sharedfiles/filedetails/?id=123456789\n\n" +
+                    "For all mods of an author, enter the address of their Workshop items:\n" +
+                    "https://steamcommunity.com/id/NAME/myworkshopfiles/",
                     "Invalid input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -1833,6 +1867,7 @@ namespace WorkshopManager
                 var needer = needs.FirstOrDefault(n => n.Mods.Any(r => r.Id == item.ModId)).Mod;
                 if (needer == null) continue;
 
+                item.AuthorFolder = needer.AuthorFolder;
                 item.CollectionTitle = needer.CollectionTitle;
                 item.Collection = needer.Collection;
                 item.LinkedCollectionTitle = needer.LinkedCollectionTitle;

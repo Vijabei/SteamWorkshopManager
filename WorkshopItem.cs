@@ -61,6 +61,14 @@ namespace WorkshopManager
         public string LinkedCollectionTitle { get; set; } = "";
 
         /// <summary>
+        /// Name of the author whose Workshop list this mod was added from,
+        /// empty otherwise. Names the folder the archive puts it into, when
+        /// no collection does. The account that published the mod can be
+        /// another one: an author's list includes joint work.
+        /// </summary>
+        public string AuthorFolder { get; set; } = "";
+
+        /// <summary>
         /// The collection this mod was added from, and the linked collection
         /// it came in through, if any. Known only while the list is open, so
         /// archive mode can store the collections' own details beside their

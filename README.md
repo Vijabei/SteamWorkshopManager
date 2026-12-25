@@ -14,6 +14,7 @@ A Windows application designed to simplify the installation and management of St
 - 🌐 Built-in Steam Workshop browser (WebView2) — browse collections and mods, import them with one click
 - 📦 Local collection processing via the official Steam Web API (linked collections supported - you choose which to include, no scraping)
 - 👤 Import your subscribed items from your Steam profile (all pages, using your own browser session)
+- 🧑‍🎨 Add all mods of an author at once, for every game or just one
 - ⬇️ One-click SteamCMD download and setup
 - 🔑 Downloads with your own Steam account, if you want, for mods that cannot be downloaded anonymously
 - 🔁 Batched downloads with automatic retries — reliable even for large collections
@@ -49,6 +50,7 @@ SteamCMD is **not** required upfront — the app can download and set it up for 
 4. Add mods in one of three ways:
    - Browse the Workshop on the **Workshop Browser** tab and click **Add this collection / mod to list**
    - Paste a collection/mod URL or id into the **Add mods** field
+   - Paste the address of an author's Workshop items (`https://steamcommunity.com/id/NAME/myworkshopfiles/`) to add all their mods; filter the page to one game on Steam first to get only that game's
    - Import a legacy SteamCMD script file via **Load script...**
 5. Click **Install Mods**
 

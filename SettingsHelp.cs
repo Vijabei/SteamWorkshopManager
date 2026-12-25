@@ -112,7 +112,8 @@ namespace WorkshopManager
             ["collectionFolders"] = ("Collection folders",
                 "A collection added as a whole gets a folder named after it, with its own info file, pictures " +
                 "and link, and its mods go inside.\n\nLinked collections you choose get a subfolder in " +
-                "[brackets]. Mods required by a mod are filed in the same folder as the mod that needs them."),
+                "[brackets]. All mods added from an author's Workshop items go into a folder named after the " +
+                "author.\n\nMods required by a mod are filed in the same folder as the mod that needs them."),
 
             ["updateChannel"] = ("Update channel",
                 "\"Stable\" offers only tested releases. \"Beta\" also offers test builds with the newest " +

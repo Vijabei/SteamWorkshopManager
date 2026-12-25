@@ -28,19 +28,25 @@ project file stays 1.4.0 until 1.4.1 is built.
 - **App icon** (the knight's helmet, all rights reserved, see NOTICE): in
   `WorkshopManager.exe` (nine sizes, checked in the built file) and in every
   window. Comes with the first build after 1.4.0; not yet seen on Windows.
+- **All mods of an author** (#13): paste the address of the author's Workshop
+  items, or open them in the browser tab and collect. `appid` in the address
+  limits it to one game. In archive mode the mods go into a folder named after
+  the author. Code: `WorkshopListPages.cs`.
+  *Checked 2026-12-25 on Linux against live Steam, signed out, with the author
+  from #13:* 287 of 287 items, 283 of 283 with `appid=4000`, all of them
+  Garry's Mod; the browser script gave the same in Chromium. Subscription
+  lists were only checked on made-up pages (45 of 45). Folder rules checked
+  with the real `InstallationService`.
 
 ## Found, not fixed yet
 
-- **"Collect items from all pages" finds nothing on an author's page** (#13,
-  found 2026-12-25). The button appears on every `myworkshopfiles` address, but
-  the script only reads `.workshopItemSubscription`, which author pages do not
-  have; the user gets "No workshop items were found". Checked on the page as
-  served signed out, not in the app. The ids are in the item links, 30 per page;
-  the first seven pages of the author in #13 gave 210 different ids, and with
-  `appid=4000` only Garry's Mod items.
+Nothing at the moment.
 
 ## Not yet tested
 
+- **All mods of an author, in the app on Windows** (#13): paste the address
+  into *Add mods*; the button on an author's page; the folder in archive mode;
+  and once more a real subscription list, since the script now serves both.
 - **Upgrade from 1.3.x with archiving options on:** the one-time notice and
   the start in archive mode on the old folder. Only harness-covered.
 - **"Workshop pages not readable"** message: shows only when Steam changes
