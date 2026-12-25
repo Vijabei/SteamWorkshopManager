@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using WorkshopManager;
 
@@ -26,6 +27,9 @@ namespace WorkshopManager.Canary
         // Solar's GDCW P226 (Garry's Mod): four gallery images since 2017
         private const string GalleryPage = "884461846";
 
+        // The author from issue #13, filtered to Garry's Mod: several pages
+        private const string AuthorList = "https://steamcommunity.com/id/Mikethemic/myworkshopfiles/?appid=4000";
+
         private static readonly HttpClient http = CreateClient();
 
         private static async Task<int> Main()
@@ -48,10 +52,27 @@ namespace WorkshopManager.Canary
             failures += Check(WorkshopPageParser.ParseAuthors(p226).Any(a => a.ProfileUrl.StartsWith("https://steamcommunity.com/")),
                 $"{GalleryPage}: author with profile link found");
 
+            await Task.Delay(TimeSpan.FromSeconds(3));
+
+            // A pasted profile list: every page, every item Steam counts
+            WorkshopList list;
+            try
+            {
+                list = await WorkshopListPages.ReadAllAsync(AuthorList, CancellationToken.None);
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("limiting"))
+            {
+                return Inconclusive();
+            }
+            failures += Check(list.Total > 30, $"author list: Steam counts {list.Total} items, more than one page");
+            failures += Check(list.Ids.Distinct().Count() == list.Total, $"author list: {list.Ids.Distinct().Count()} of {list.Total} items read");
+            failures += Check(list.OwnerName.Length > 0, $"author list: author name \"{list.OwnerName}\"");
+
             if (failures > 0)
             {
                 Console.WriteLine("::error::The Workshop pages are no longer read as expected - Steam has probably " +
-                                  "changed their layout. Update WorkshopPageParser.cs.");
+                                  "changed their layout. Update WorkshopPageParser.cs, or for the author list " +
+                                  "WorkshopListPages.cs (and the softknight.de browser script alike).");
                 return 1;
             }
 

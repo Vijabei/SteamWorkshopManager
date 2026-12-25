@@ -13,3 +13,4 @@ workshopmanager_settings.json
 *.user
 publish*/
 tools/webapi-probe/output/
+node_modules/

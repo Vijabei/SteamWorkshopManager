@@ -5,6 +5,11 @@ name: Workshop page check
 # come next; when that happens, this run fails before users find out that
 # requirements and galleries are no longer found.
 #
+# The second job reads a profile list (an author's items, #13) with both
+# browser-side collectors: the app's and the Tampermonkey script of
+# softknight.de (repository steamcmd-generator). They follow the same rules,
+# so a change on Steam shows in both on the same day.
+#
 # Scheduled runs only start from the default branch, so this begins once it
 # is on main. A failed run notifies whoever last changed the schedule.
 on:
@@ -30,3 +35,33 @@ jobs:
 
       - name: Read the pages
         run: dotnet run --project tests/WorkshopCanary -c Release
+
+  lists:
+    name: Read a live profile list with both collectors
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the source
+        uses: actions/checkout@v4
+
+      - name: Get the Tampermonkey script
+        uses: actions/checkout@v4
+        with:
+          repository: Vijabei/steamcmd-generator
+          path: steamcmd-generator
+          sparse-checkout: downloads
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install a headless browser
+        run: |
+          npm install --no-save --prefix tests/list-pages playwright@1
+          npx --prefix tests/list-pages playwright install --with-deps chromium
+
+      - name: Collect the list
+        run: node tests/list-pages/check.js steamcmd-generator/downloads/collection-downloader.user.js
+        env:
+          NODE_PATH: tests/list-pages/node_modules
+

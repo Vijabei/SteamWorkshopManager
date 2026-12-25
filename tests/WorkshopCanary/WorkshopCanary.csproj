@@ -14,5 +14,8 @@
   <ItemGroup>
     <!-- The very file the app parses pages with -->
     <Compile Include="../../WorkshopPageParser.cs" Link="WorkshopPageParser.cs" />
+    <!-- The reader for a pasted profile list (#13) -->
+    <Compile Include="../../WorkshopListPages.cs" Link="WorkshopListPages.cs" />
+    <Compile Include="../../HttpCalls.cs" Link="HttpCalls.cs" />
   </ItemGroup>
 </Project>

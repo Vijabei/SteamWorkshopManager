@@ -49,6 +49,22 @@ project file stays 1.4.0 until 1.4.1 is built.
   collect had a fixed 5-minute limit while the favourites took 292 s; the
   limit now grows with the list, 10 s a page.
 
+- **The same rules as the softknight.de browser script** (2026-12-25). The
+  Tampermonkey script had the same gap (nothing on an author's page, pages
+  at Steam's default size); fixed on branch `fix/profile-lists` of
+  steamcmd-generator, with the rules for both written down there in
+  `docs/steam-list-pages.md`. The app takes over one rule from the script:
+  spaces and no-break spaces count as thousands separators in the total
+  ("1 283"), not only `.` and `,`.
+- **Daily check of both collectors** (`workshop-canary.yml`): the .NET job
+  also reads the author list from #13 with the app's reader (283 of 283 on
+  2026-12-25); a new job "lists" runs the app's browser script and the
+  Tampermonkey script from steamcmd-generator's `main` on the same list in
+  Chromium, without sending anything to softknight.de. Checked here: both
+  pass with the new script; with the script live today the job fails, as it
+  should. **Order: merge `fix/profile-lists` in steamcmd-generator first**,
+  then this reaches `main` with 1.4.1 - otherwise the job fails daily.
+
 ## Found, not fixed yet
 
 Nothing at the moment.

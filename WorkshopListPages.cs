@@ -176,10 +176,15 @@ namespace WorkshopManager
         internal static string ParseOwner(string html) =>
             WebUtility.HtmlDecode(OwnerPattern.Match(html ?? "").Groups["name"].Value).Trim();
 
-        /// <summary>The largest number in "Showing 1-30 of 1,283 entries".</summary>
+        /// <summary>
+        /// The largest number in "Showing 1-30 of 1,283 entries", whatever the
+        /// thousands separator ("1.283", "1 283"). The rules for reading these
+        /// lists are shared with the softknight.de browser script:
+        /// steamcmd-generator, docs/steam-list-pages.md.
+        /// </summary>
         internal static int ParseTotal(string html)
         {
-            var text = Regex.Replace(PagingPattern.Match(html ?? "").Groups["text"].Value, "[.,]", "");
+            var text = Regex.Replace(PagingPattern.Match(html ?? "").Groups["text"].Value, @"[.,\s\u00a0]", "");
             return Regex.Matches(text, @"[0-9]+")
                 .Select(m => int.TryParse(m.Value, out var n) ? n : 0).DefaultIfEmpty(0).Max();
         }
@@ -244,7 +249,7 @@ namespace WorkshopManager
         let totalPages = 1;
         const pagingInfo = document.querySelector('.workshopBrowsePagingInfo');
         if (pagingInfo) {
-            const nums = (pagingInfo.textContent.replace(/[.,]/g, '').match(/\d+/g) || []).map(Number);
+            const nums = (pagingInfo.textContent.replace(/[.,\s\u00a0]/g, '').match(/\d+/g) || []).map(Number);
             if (nums.length) {
                 total = Math.max(...nums);
                 totalPages = Math.ceil(total / 30);
@@ -297,7 +302,7 @@ namespace WorkshopManager
         public const string TotalScript = @"
 (() => {
     const info = document.querySelector('.workshopBrowsePagingInfo');
-    const nums = ((info ? info.textContent : '').replace(/[.,]/g, '').match(/\d+/g) || []).map(Number);
+    const nums = ((info ? info.textContent : '').replace(/[.,\s\u00a0]/g, '').match(/\d+/g) || []).map(Number);
     return nums.length ? Math.max(...nums) : 0;
 })();";
     }
