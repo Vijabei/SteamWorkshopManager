@@ -43,6 +43,7 @@ Status marks: **planned** - agreed, waiting its turn · **to decide** - wanted, 
 ## Ideas without a plan
 
 - **Mods onto rented game servers** - copying the installed mods to a hosted server over FTP/SFTP. See [ideas/server-deployment.md](ideas/server-deployment.md). *idea*
+- **Features per game** - what becomes possible once each game has its own settings (#9), collected and rated. See [ideas/per-game-features.md](ideas/per-game-features.md). *idea*
 
 ---
 
