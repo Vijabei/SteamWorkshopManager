@@ -13,8 +13,8 @@
   game) and A1 (work on one game at a time). High benefit, little effort.
 - **Most distinctive:** B1, installing from the archive into the game, even when
   a mod is gone from Steam. It joins the two modes the app already has.
-- **Leave out:** sorting the load order (E1) and unpacking addons (E2). Other
-  tools do both already.
+- **Do not build, but call:** sorting the load order and unpacking addons. Other
+  programs do both well; the app starts the right one for the game (G1, G2).
 
 ## The foundation
 
@@ -55,20 +55,22 @@ At equal scores the smaller effort comes first.
 | 8 | **D1** Mod sets per game | 5 | 4 | 3 | 9 | F1, B3 |
 | 9 | **C5** Report: gone from Steam | 3 | 2 | 4 | 8 | A1 |
 | 10 | **D5** All mods of an author, for one game | 4 | 2 | 2 | 8 | F1, API key |
-| 11 | **B2** Single-file mods under a usable name | 4 | 3 | 3 | 8 | F3 |
-| 12 | **B4** Take over mods that are already there | 4 | 3 | 3 | 8 | F1 |
-| 13 | **D2** Rebuild a mod list from a save game | 4 | 4 | 4 | 8 | F1, C2 |
-| 14 | **A4** Steam account per game | 3 | 1 | 2 | 7 | F1 |
-| 15 | **A3** Archive folder per game | 4 | 2 | 1 | 7 | F1, F2 |
-| 16 | **D3** Hand the list to the game or its mod manager | 3 | 2 | 3 | 7 | F1, C2 |
-| 17 | **A2** Suggest the mod folder, check the chosen one | 4 | 3 | 2 | 7 | F1 |
-| 18 | **A5** Wait while the game is running | 3 | 2 | 2 | 6 | F1 |
-| 19 | **D4** Share a game's list as a file | 3 | 2 | 2 | 6 | A1 |
-| 20 | **B3** Uninstall mods cleanly | 4 | 3 | 1 | 6 | F1 |
-| 21 | **C6** Find files two mods both bring | 3 | 3 | 3 | 6 | F1, F3 |
-| 22 | **E3** Upload to rented servers | 3 | 5 | 3 | 4 | F3, B3 |
-| 23 | **E2** Unpack Garry's Mod addons | 2 | 3 | 1 | 2 | F3 |
-| 24 | **E1** Sort the load order | 3 | 5 | 1 | 2 | C2 |
+| 11 | **G1** Programs per game | 4 | 2 | 2 | 8 | F1 |
+| 12 | **B2** Single-file mods under a usable name | 4 | 3 | 3 | 8 | F3 |
+| 13 | **B4** Take over mods that are already there | 4 | 3 | 3 | 8 | F1 |
+| 14 | **D2** Rebuild a mod list from a save game | 4 | 4 | 4 | 8 | F1, C2 |
+| 15 | **A4** Steam account per game | 3 | 1 | 2 | 7 | F1 |
+| 16 | **A3** Archive folder per game | 4 | 2 | 1 | 7 | F1, F2 |
+| 17 | **D3** Hand the list to the game or its mod manager | 3 | 2 | 3 | 7 | F1, C2 |
+| 18 | **A2** Suggest the mod folder, check the chosen one | 4 | 3 | 2 | 7 | F1 |
+| 19 | **A5** Wait while the game is running | 3 | 2 | 2 | 6 | F1 |
+| 20 | **D4** Share a game's list as a file | 3 | 2 | 2 | 6 | A1 |
+| 21 | **B3** Uninstall mods cleanly | 4 | 3 | 1 | 6 | F1 |
+| 22 | **C6** Find files two mods both bring | 3 | 3 | 3 | 6 | F1, F3 |
+| 23 | **G2** Ready-made helpers: LOOT, gmad, RimSort | 3 | 3 | 3 | 6 | G1 |
+| 24 | **E3** Upload to rented servers | 3 | 5 | 3 | 4 | F3, B3 |
+| 25 | **E2** Unpack Garry's Mod addons ourselves | 2 | 3 | 1 | 2 | F3 |
+| 26 | **E1** Sort the load order ourselves | 3 | 5 | 1 | 2 | C2 |
 
 ## The ideas
 
@@ -149,11 +151,41 @@ At equal scores the smaller effort comes first.
   [#13](https://github.com/Vijabei/SteamWorkshopManager/issues/13). Waits for the
   API key on the roadmap.
 
+### G. Helper programs per game
+
+Raised by Vijabei on 2026-12-25: other mod managers leave sorting and unpacking to
+separate programs, with LOOT far ahead for load orders. So can this app.
+
+- **G1 Programs per game.** The profile lists programs with a name, a path and
+  arguments, with placeholders such as `{gameFolder}`. They appear as buttons for
+  that game, and one can run after each installation if the user wants that. Works
+  with any program, without the app knowing it.
+- **G2 Ready-made helpers.** For known programs the app fills in the entry itself:
+  it looks for the program and, if it is missing, leads to its official download.
+  Fetching it from there, as the app does with SteamCMD, could follow later.
+
+| Program | For | What it can be told from outside |
+| --- | --- | --- |
+| [LOOT](https://github.com/loot/loot) | Bethesda games | `--game`, `--game-path` and `--auto-sort`: sorts, applies the order and quits. A very good fit |
+| `gmad.exe` | Garry's Mod | `extract -file ... -out ...`. A user in the Steam forum finds it in the game's `bin` folder, so probably no download |
+| [RimSort](https://github.com/RimSort/RimSort) | RimWorld | Has a command line, but its entry point names only `build-db`: open it, the user sorts there |
+
+**The catch with LOOT:** this app gets its mods from the Steam Workshop, and of the
+games LOOT supports, the Steam store names a Workshop only for **Skyrim (2011)** and
+**Enderal**. Skyrim Special Edition, Fallout 3, New Vegas and 4, Oblivion, Morrowind
+and Starfield have none (checked 2026-12-25). So LOOT is worth a ready-made entry for
+those two; for the others G1 is enough. *Skyrim needs a layout of its own first (F3):
+LOOT sorts plugins in the game's `Data` folder, not in folders named by id.*
+
+**Rules:** start only programs the user has entered or confirmed. Shared profiles (B5)
+must never bring a program with them. All three are separate programs that are called,
+not built in; LOOT and RimSort are GPL-3.0, so bundling them would need a closer look.
+
 ### E. Rather not, or much later
 
-- **E1 Sort the load order.** RimSort does this for RimWorld with community rules.
-  Hand over to it (D3) instead of competing.
-- **E2 Unpack Garry's Mod addons.** WorkshopDL and other tools already do it.
+- **E1 Sort the load order ourselves.** LOOT and RimSort do this with rules their
+  communities maintain. Call them (G1, G2) or hand the list over (D3).
+- **E2 Unpack Garry's Mod addons ourselves.** `gmad` does it; call it (G2).
 - **E3 Upload to rented servers.** Written up in
   [server-deployment.md](server-deployment.md). F3 would do its hardest part.
 
@@ -161,7 +193,8 @@ At equal scores the smaller effort comes first.
 
 1. **Foundation:** F1 (#9) and F2, together with **A1**. The first version where
    games are really separate.
-2. **Quick wins:** **C1** and **C4**. Small, visible, and only possible with profiles.
+2. **Quick wins:** **C1**, **C4** and **G1**. Small, visible, and only possible with
+   profiles. G2 follows with the layouts, `gmad` first.
 3. **Layouts:** F3 with **B1**, then B2 and A3. Archive and install grow together.
 4. **Safety:** B3 and C3. Both are needed before anything switches mods around.
 5. **Depth, for one game first:** C2 for RimWorld, then D1 and D2 if there is demand.
@@ -191,6 +224,8 @@ sample of currently popular items; older ones may be tagged less well.
 ## Sources
 
 - [RimSort](https://github.com/RimSort/RimSort) and its [user guide](https://github.com/RimSort/RimSort/wiki/User-Guide): sorting, missing dependencies, incompatibilities
+- [LOOT: command line parameters](https://loot.readthedocs.io/en/latest/app/usage/initialisation.html)
+- [gmad: usage](https://github.com/Facepunch/gmad) and [where a user found it](https://steamcommunity.com/app/4000/discussions/1/2570941596760687776)
 - [WorkshopDL](https://github.com/imwaitingnow/WorkshopDL): feature list of the older, no longer maintained repository
 - [RimWorld Wiki: About.xml](https://rimworldwiki.com/wiki/About.xml)
 - [Steam forum: `_legacy.bin` in Left 4 Dead 2](https://steamcommunity.com/app/550/discussions/3/7340374598287174069)
