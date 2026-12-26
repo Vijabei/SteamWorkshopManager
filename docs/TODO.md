@@ -79,6 +79,8 @@ Nothing at the moment.
   Also: the question for a large list (the favourites address) on both ways,
   *Cancel* while the pages are read, and that the controls come back after.
   Vijabei tests later, not right away.
+  #13 commented on 2026-12-26 (script 1.6.0 live, app with 1.4.1) and left
+  open: close it when 1.4.1 is released.
 - **Upgrade from 1.3.x with archiving options on:** the one-time notice and
   the start in archive mode on the old folder. Only harness-covered.
 - **"Workshop pages not readable"** message: shows only when Steam changes
