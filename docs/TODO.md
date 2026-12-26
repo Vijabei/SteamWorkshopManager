@@ -62,8 +62,10 @@ project file stays 1.4.0 until 1.4.1 is built.
   Tampermonkey script from steamcmd-generator's `main` on the same list in
   Chromium, without sending anything to softknight.de. Checked here: both
   pass with the new script; with the script live today the job fails, as it
-  should. **Order: merge `fix/profile-lists` in steamcmd-generator first**,
-  then this reaches `main` with 1.4.1 - otherwise the job fails daily.
+  should. `fix/profile-lists` went live on softknight.de on 2026-12-26 (script
+  1.6.0); the check, run by hand on `beta` afterwards, passed both jobs (283 of
+  283 for both collectors). It runs daily once 1.4.1 is on `main` - planned
+  for the new year.
 
 ## Found, not fixed yet
 
