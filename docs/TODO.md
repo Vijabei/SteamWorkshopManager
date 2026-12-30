@@ -24,6 +24,10 @@ the `beta` branch; `main` gets it with each stable release. What comes after
 Notes: [release-notes/v1.4.1.md](release-notes/v1.4.1.md). The version in the
 project file stays 1.4.0 until 1.4.1 is built.
 
+**Test build 1.4.1-beta.1** (2026-12-30): built from 72a6ef0 for Vijabei only, not
+tagged and not published. A published beta needs the next number, beta.2. Not
+started before it was handed over: Wine does not run in that environment.
+
 
 - **App icon** (the knight's helmet, all rights reserved, see NOTICE): in
   `WorkshopManager.exe` (nine sizes, checked in the built file) and in every
