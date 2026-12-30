@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -13,6 +14,7 @@ namespace WorkshopManager
     public class HintTextBox : TextBox
     {
         private const int WmPaint = 0x000F;
+        private const int WmPaste = 0x0302;
 
         public string Hint { get; set; } = "";
 
@@ -20,6 +22,10 @@ namespace WorkshopManager
 
         protected override void WndProc(ref Message m)
         {
+            // A single-line box cuts pasted text off at its first line break.
+            // Several links, one per line, become one line instead.
+            if (m.Msg == WmPaste && !Multiline && !ReadOnly && TryPasteOnOneLine()) return;
+
             base.WndProc(ref m);
 
             // Draw on top of the control's own painting, and only while it is
@@ -30,6 +36,23 @@ namespace WorkshopManager
             TextRenderer.DrawText(graphics, Hint, Font,
                 new Rectangle(1, 0, Width - 2, Height), HintColor,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        }
+
+        private bool TryPasteOnOneLine()
+        {
+            try
+            {
+                var text = Clipboard.GetText();
+                if (text.IndexOfAny(new[] { '\r', '\n' }) < 0) return false;
+
+                SelectedText = string.Join(" ", text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+                return true;
+            }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                // Another program holds the clipboard; the normal paste copes with that
+                return false;
+            }
         }
     }
 }

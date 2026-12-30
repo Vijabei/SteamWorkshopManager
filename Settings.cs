@@ -52,6 +52,24 @@ namespace WorkshopManager
         /// </summary>
         public string SteamAccountUse { get; set; } = WorkshopManager.SteamAccount.UseForFailed;
 
+        /// <summary>
+        /// App ids of games whose mods turned out to need the account: they
+        /// failed anonymously and worked with it. These are downloaded with
+        /// the account from the start. Learned by the app, not typed in.
+        /// </summary>
+        public List<string> GamesNeedingAccount { get; set; } = new();
+
+        /// <summary>
+        /// Sets the account name. A different account, or none, starts over
+        /// with what was learned about the games.
+        /// </summary>
+        public void ChangeSteamAccount(string account)
+        {
+            account ??= "";
+            if (!account.Equals(SteamAccount ?? "", StringComparison.OrdinalIgnoreCase)) GamesNeedingAccount = new List<string>();
+            SteamAccount = account;
+        }
+
         // Internal browser
         public string BrowserHomeUrl { get; set; } = "https://steamcommunity.com/workshop/";
 

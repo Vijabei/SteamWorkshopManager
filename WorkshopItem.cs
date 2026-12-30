@@ -8,6 +8,10 @@ namespace WorkshopManager
     {
         Pending,
         Downloading,
+
+        /// <summary>SteamCMD has it; putting it in place comes next.</summary>
+        Downloaded,
+
         Installed,
         UpdateAvailable,
         Skipped,
@@ -184,6 +188,7 @@ namespace WorkshopManager
                 {
                     WorkshopItemStatus.Pending => "Pending",
                     WorkshopItemStatus.Downloading => "Downloading...",
+                    WorkshopItemStatus.Downloaded => "Downloaded",
                     WorkshopItemStatus.Installed => "Installed",
                     WorkshopItemStatus.UpdateAvailable => "Update available",
                     WorkshopItemStatus.Skipped => "Skipped (installed)",

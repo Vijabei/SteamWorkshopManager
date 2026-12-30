@@ -20,7 +20,7 @@ Status marks: **planned** - agreed, waiting its turn · **to decide** - wanted, 
 ## 3. Using the list
 
 - **The selection limits a run.** *Check requirements* works on the marked mods, *Install/Archive Mods* always on the whole list. Marked mods should be enough for both, and the button should say so ("Archive 6 selected"). *to decide*
-- **Progress per mod during the download.** SteamCMD reports each finished mod; today that only reaches the log, not the list. *planned*
+- **Progress per mod during the download.** SteamCMD reports each finished mod; today that only reaches the log, not the list. *done in `beta` for 1.4.1*
 - **Per-game install folders in the settings** (#9). The app can already install each game into its own folder, but the folders can only be set by editing the settings file. *planned*
 
 ## 4. Collections

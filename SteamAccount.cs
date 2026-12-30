@@ -54,6 +54,28 @@ namespace WorkshopManager
                    line.IndexOf("Invalid Password", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        // Success. Downloaded item 3366531095 to "...\content\294100\3366531095" (29927 bytes)
+        // ERROR! Download item 450814997 failed (Failure).
+        private static readonly Regex downloaded = new(@"Downloaded item (\d+) to ");
+        private static readonly Regex refused = new(@"Download item (\d+) failed \((?:Failure|Access Denied)\)", RegexOptions.IgnoreCase);
+
+        /// <summary>The id of the mod a line of SteamCMD reports as downloaded, or null.</summary>
+        public static string DownloadedItem(string line) => IdIn(downloaded, line);
+
+        /// <summary>
+        /// The id of the mod a line of SteamCMD reports as refused, or null.
+        /// "Failure" is the answer for games that have to be owned (Arma 3 and
+        /// DayZ, 2026-12-30). A timeout, a lost connection or a mod that is
+        /// gone reads differently and says nothing about the account.
+        /// </summary>
+        public static string RefusedItem(string line) => IdIn(refused, line);
+
+        private static string IdIn(Regex pattern, string line)
+        {
+            var match = pattern.Match(line ?? "");
+            return match.Success ? match.Groups[1].Value : null;
+        }
+
         /// <summary>True for SteamCMD's answer when the sign-in worked.</summary>
         public static bool IsSignedIn(string line) =>
             !string.IsNullOrEmpty(line) && line.IndexOf("Logged in OK", StringComparison.OrdinalIgnoreCase) >= 0;

@@ -40,7 +40,7 @@ namespace WorkshopManager
 
         /// <summary>
         /// Extracts a workshop id from a full workshop URL or a plain numeric id.
-        /// Returns null if no id can be found.
+        /// Returns null if no id can be found, and for links to other sites.
         /// </summary>
         public static string ExtractWorkshopId(string input)
         {
@@ -49,8 +49,46 @@ namespace WorkshopManager
 
             if (Regex.IsMatch(input, @"^\d+$")) return input;
 
+            // An "id=" on another site is not a Workshop id
+            if (Regex.IsMatch(input, @"^https?://(?!(www\.)?steamcommunity\.com/)", RegexOptions.IgnoreCase)) return null;
+
             var match = Regex.Match(input, @"[?&]id=(\d+)");
             return match.Success ? match.Groups[1].Value : null;
+        }
+
+        /// <summary>
+        /// Splits pasted text into its entries: links and ids, separated by
+        /// spaces, line breaks, commas or semicolons - as on softknight.de.
+        /// </summary>
+        public static List<string> SplitEntries(string input) =>
+            Regex.Split(input ?? "", @"[\s,;]+").Where(entry => entry.Length > 0).ToList();
+
+        /// <summary>
+        /// Which of the ids are collections with something in them. Asked in
+        /// one request per 100 ids, so a long list of single mods does not
+        /// cost one request each.
+        /// </summary>
+        public async Task<HashSet<string>> FindCollectionsAsync(IReadOnlyList<string> ids, CancellationToken cancellationToken)
+        {
+            var collections = new HashSet<string>();
+            for (int offset = 0; offset < ids.Count; offset += DetailsBatchSize)
+            {
+                if (offset > 0) await Task.Delay(BatchDelayMs, cancellationToken);
+
+                var batch = ids.Skip(offset).Take(DetailsBatchSize).ToList();
+                var form = new Dictionary<string, string> { ["collectioncount"] = batch.Count.ToString() };
+                for (int i = 0; i < batch.Count; i++) form[$"publishedfileids[{i}]"] = batch[i];
+
+                var json = await PostFormAsync(GetCollectionDetailsUrl, form, cancellationToken);
+                foreach (var details in json["response"]?["collectiondetails"] as JArray ?? new JArray())
+                {
+                    if ((int?)details["result"] == 1 && details["children"] is JArray { Count: > 0 })
+                    {
+                        collections.Add((string)details["publishedfileid"]);
+                    }
+                }
+            }
+            return collections;
         }
 
         /// <summary>

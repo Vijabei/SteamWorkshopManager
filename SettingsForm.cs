@@ -707,7 +707,7 @@ namespace WorkshopManager
                     // Kept at once: a sign-in that works should not wait for
                     // "Save" - closing the window without it left the account
                     // unused (RC3, 2026-12-24)
-                    settings.SteamAccount = account;
+                    settings.ChangeSteamAccount(account);
                     settings.SteamAccountUse = accountUseCombo.SelectedIndex == 1 ? SteamAccount.UseAlways : SteamAccount.UseForFailed;
                     settings.Save();
                 }
@@ -740,7 +740,7 @@ namespace WorkshopManager
                     "Steam account", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            settings.SteamAccount = account;
+            settings.ChangeSteamAccount(account);
             settings.SteamAccountUse = accountUseCombo.SelectedIndex == 1 ? SteamAccount.UseAlways : SteamAccount.UseForFailed;
             settings.CleanupAfterInstall = cleanupBox.Checked;
             settings.SkipInstalledMods = skipInstalledBox.Checked;

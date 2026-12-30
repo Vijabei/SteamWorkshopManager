@@ -718,7 +718,7 @@ namespace WorkshopManager
             {
                 Dock = DockStyle.Fill,
                 Margin = new Padding(3),
-                Hint = "URL or id of a mod or collection, or an author's Workshop items, e.g. https://steamcommunity.com/sharedfiles/filedetails/?id=...",
+                Hint = "URLs or ids of mods and collections, or an author's Workshop items, e.g. https://steamcommunity.com/sharedfiles/filedetails/?id=...",
                 HintColor = Theme.TextDim
             };
             urlBox.KeyDown += async (s, e) =>
@@ -1372,8 +1372,117 @@ namespace WorkshopManager
             else logger.Info($"Collected {found} items from the list");
         }
 
+        /// <summary>
+        /// Adds several mods and collections pasted at once. Everything is
+        /// looked up first and added together, so an error or Cancel on the
+        /// way leaves the list as it was. Entries that are no Workshop link
+        /// or id are named and left out; so are profile addresses, which are
+        /// read page by page and belong into the field on their own.
+        /// </summary>
+        private async Task AddSeveralAsync(List<string> entries)
+        {
+            var ids = new List<string>();
+            var skipped = new List<string>();
+            foreach (var entry in entries)
+            {
+                var id = WorkshopListPages.IsListAddress(entry) ? null : CollectionService.ExtractWorkshopId(entry);
+                if (id == null) skipped.Add(entry);
+                else if (!ids.Contains(id)) ids.Add(id);
+            }
+
+            if (skipped.Count > 0)
+            {
+                const int shown = 5;
+                var list = string.Join("\n", skipped.Take(shown).Select(s => s.Length > 80 ? s.Substring(0, 77) + "..." : s)) +
+                           (skipped.Count > shown ? $"\nand {skipped.Count - shown} more" : "");
+                var text = $"Not a link or id of a mod or collection:\n\n{list}\n\n" +
+                           "The address of an author's Workshop items has to be added on its own.";
+
+                if (ids.Count == 0)
+                {
+                    ThemedMessage.Show(text, "Invalid input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (ThemedMessage.Show($"{text}\n\nAdd the other {ids.Count}?", "Some entries are not usable",
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            }
+
+            var items = new List<WorkshopItem>();
+            BeginListRead();
+            try
+            {
+                var token = cancellationTokenSource.Token;
+                var progress = new Progress<string>(UpdateStatus);
+
+                UpdateStatus($"Looking up {ids.Count} Workshop entries...");
+                var collections = await collectionService.FindCollectionsAsync(ids, token);
+                var singles = ids.Where(id => !collections.Contains(id)).ToList();
+                var details = (await collectionService.GetDetailsAsync(singles, token, progress)).ToDictionary(m => m.ModId);
+
+                foreach (var id in ids)
+                {
+                    if (details.TryGetValue(id, out var single))
+                    {
+                        items.Add(single);
+                        continue;
+                    }
+
+                    var collection = await collectionService.GetCollectionAsync(id, token, progress);
+                    if (collection == null) throw new InvalidOperationException($"Steam no longer lists the collection {id}.");
+                    if (!AskForLinkedCollections(collection, out var included)) throw new OperationCanceledException();
+                    items.AddRange(await collectionService.GetItemsAsync(collection, included, token, progress));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                logger.Info("Adding the entries was cancelled; nothing was added");
+                UpdateStatus("Ready");
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.Error($"Could not look up the Workshop entries: {ex.Message}");
+                ThemedMessage.Show(
+                    $"Could not look up the Workshop entries, nothing was added:\n{ex.Message}",
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UpdateStatus("Ready");
+                return;
+            }
+            finally
+            {
+                EndListRead();
+            }
+
+            var added = AddItemsToList(items);
+            urlBox.Clear();
+            await CheckAddedModsAsync(added);
+        }
+
+        /// <summary>
+        /// Asks which linked collections to include, if there are any. Null
+        /// in <paramref name="included"/> means there was nothing to choose.
+        /// False if the user cancelled.
+        /// </summary>
+        private bool AskForLinkedCollections(CollectionNode collection, out IReadOnlyCollection<string> included)
+        {
+            included = null;
+            if (collection.Linked.Count == 0) return true;
+
+            using var dialog = new LinkedCollectionsDialog(collection, CurrentLayout.CollectionFolders);
+            if (dialog.ShowDialog(this) != DialogResult.OK) return false;
+            included = dialog.IncludedIds;
+            return true;
+        }
+
         private async Task AddFromInputAsync(string input)
         {
+            var entries = CollectionService.SplitEntries(input);
+            if (entries.Count > 1)
+            {
+                await AddSeveralAsync(entries);
+                return;
+            }
+
             if (WorkshopListPages.IsListAddress(input))
             {
                 await AddFromListAddressAsync(input);
@@ -1407,16 +1516,10 @@ namespace WorkshopManager
                 }
                 else
                 {
-                    IReadOnlyCollection<string> included = null;
-                    if (collection.Linked.Count > 0)
+                    if (!AskForLinkedCollections(collection, out var included))
                     {
-                        using var dialog = new LinkedCollectionsDialog(collection, CurrentLayout.CollectionFolders);
-                        if (dialog.ShowDialog(this) != DialogResult.OK)
-                        {
-                            UpdateStatus("Ready");
-                            return;
-                        }
-                        included = dialog.IncludedIds;
+                        UpdateStatus("Ready");
+                        return;
                     }
 
                     items = await collectionService.GetItemsAsync(collection, included, CancellationToken.None, progress);
@@ -2522,7 +2625,7 @@ namespace WorkshopManager
 
             foreach (var item in modItems)
             {
-                if (item.Status == WorkshopItemStatus.Downloading) continue;
+                if (item.Status is WorkshopItemStatus.Downloading or WorkshopItemStatus.Downloaded) continue;
 
                 var installed = InstallationService.FindInstalled(layout, targetDirBox.Text, item, index);
                 if (installed != null && File.Exists(installed.InfoPath))
@@ -2677,6 +2780,9 @@ namespace WorkshopManager
 
             cancellationTokenSource = new CancellationTokenSource();
 
+            // The run adds the games it finds to need the Steam account
+            var accountGames = new HashSet<string>(settings.GamesNeedingAccount ?? new List<string>());
+
             try
             {
                 var progress = new Progress<InstallationProgress>(UpdateProgress);
@@ -2687,7 +2793,8 @@ namespace WorkshopManager
                     BatchSize = settings.BatchSize,
                     MaxRetries = settings.MaxRetries,
                     SteamAccount = settings.SteamAccount ?? "",
-                    SteamAccountUse = settings.SteamAccountUse ?? SteamAccount.UseForFailed
+                    SteamAccountUse = settings.SteamAccountUse ?? SteamAccount.UseForFailed,
+                    GamesNeedingAccount = accountGames
                 };
 
                 // Requirements first, so missing mods can still join this run.
@@ -2769,6 +2876,13 @@ namespace WorkshopManager
             }
             finally
             {
+                // Kept after a cancelled run as well
+                if (accountGames.Count > (settings.GamesNeedingAccount?.Count ?? 0))
+                {
+                    settings.GamesNeedingAccount = accountGames.ToList();
+                    settings.Save();
+                }
+
                 cancelNeedsConfirmation = false;
                 SetControlsEnabled(true);
                 cancelButton.Enabled = false;

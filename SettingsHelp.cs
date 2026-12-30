@@ -43,7 +43,9 @@ namespace WorkshopManager
 
             ["accountUse"] = ("When the account is used",
                 "\"Only for mods that fail without it\" downloads anonymously first and uses your account just " +
-                "for the mods that could not be fetched that way. Most mods never touch your account.\n\n" +
+                "for the mods that could not be fetched that way. Most mods never touch your account. The app " +
+                "remembers games whose mods need the account and uses it for them from the start; changing or " +
+                "removing the account clears that memory.\n\n" +
                 "\"For every download\" signs SteamCMD in with your account from the start."),
 
             ["cleanup"] = ("Delete the raw SteamCMD downloads",

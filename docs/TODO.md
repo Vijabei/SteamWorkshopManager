@@ -49,6 +49,27 @@ project file stays 1.4.0 until 1.4.1 is built.
   collect had a fixed 5-minute limit while the favourites took 292 s; the
   limit now grows with the list, 10 s a page.
 
+- **Several links and ids at once** (2026-12-30), as the generator on
+  softknight.de got it the same day: `AddSeveralAsync` in `MainForm.cs`. Everything
+  is looked up first and added together; Cancel, also in the dialog for linked
+  collections, adds nothing. Which entries are collections is asked in one
+  request per 100. A single-line box cuts pasted text at the first line break,
+  so `HintTextBox` turns line breaks into spaces. Links to other sites with an
+  `id=` are no longer taken for Workshop links.
+- **Account per game, learned** (A4, 2026-12-30): `GamesNeedingAccount` in the
+  settings. Learned only when SteamCMD answered "failed (Failure)" or "(Access
+  Denied)" anonymously, the account then got the mod, and no other mod of that
+  game in the batch came through anonymously. "Failure" is what Arma 3 and
+  DayZ answer (seen 2026-12-30); a timeout teaches nothing.
+- **Progress per mod** (roadmap, 2026-12-30): new status "Downloaded", set from
+  SteamCMD's own line while it runs. Whether a mod is really there is still
+  checked on disk.
+  *All three checked 2026-12-30 on Linux* with the real `InstallationService`,
+  `CollectionService` and `Settings`: 18 checks with a stand-in for SteamCMD and
+  live Steam lookups (learning, next run, timeout, mixed game, expired sign-in,
+  "every download", old settings file), and one with the real SteamCMD, where
+  three mods were reported one by one. The window itself was only compiled.
+
 - **The same rules as the softknight.de browser script** (2026-12-25). The
   Tampermonkey script had the same gap (nothing on an author's page, pages
   at Steam's default size); fixed on branch `fix/profile-lists` of
@@ -73,6 +94,12 @@ Nothing at the moment.
 
 ## Not yet tested
 
+- **New on 2026-12-30, in the app on Windows:** paste several links, one per
+  line, into *Add mods* (Ctrl+V and the context menu), with a wrong entry and with
+  a collection that links to others; a mod of a game that needs the account,
+  twice - the second time the log shows no anonymous attempt; and whether the
+  rows change to "Downloaded" one by one - SteamCMD on Windows may hold its
+  output back until the end, then they change together as before.
 - **All mods of an author, in the app on Windows** (#13): paste the address
   into *Add mods*; the button on an author's page; the folder in archive mode;
   and once more a real subscription list, since the script now serves both.

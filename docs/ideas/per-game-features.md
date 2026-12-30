@@ -88,7 +88,8 @@ At equal scores the smaller effort comes first.
   In #1 GSUser43 describes exactly this structure, `Games\Garry's Mod`, built by
   hand. Per-game folders apply only in install mode today.
 - **A4 Steam account per game.** Some games refuse anonymous downloads. Remember
-  "always sign in" for those instead of failing first every time.
+  "always sign in" for those instead of failing first every time. **Done in `beta`
+  for 1.4.1**, learned by the app and without a profile; a switch per game can follow with F1.
 - **A5 Wait while the game is running.** Its files are locked then. A process
   name in the profile is enough to warn before the run, not during it.
 

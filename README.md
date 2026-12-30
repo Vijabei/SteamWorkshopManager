@@ -49,7 +49,7 @@ SteamCMD is **not** required upfront — the app can download and set it up for 
 3. Open **Settings...** (bottom bar), click **Download it for me** to fetch SteamCMD — or point to an existing `steamcmd.exe` — and choose your mod install folder
 4. Add mods in one of three ways:
    - Browse the Workshop on the **Workshop Browser** tab and click **Add this collection / mod to list**
-   - Paste a collection/mod URL or id into the **Add mods** field
+   - Paste one or more collection/mod URLs or ids into the **Add mods** field - one per line, or separated by spaces or commas
    - Paste the address of an author's Workshop items (`https://steamcommunity.com/id/NAME/myworkshopfiles/`) to add all their mods; filter the page to one game on Steam first to get only that game's
    - Import a legacy SteamCMD script file via **Load script...**
 5. Click **Install Mods**
@@ -76,7 +76,7 @@ Each mod's `mod_<id>.info` records what Steam knows about it: title, dates, size
 ## Notes on Steam usage
 
 - Collections are resolved through the official, public Steam Web API — no login and no API key. The Workshop page itself is read once per mod, for its requirements; the same request yields the gallery and the authors, so archiving needs no second one. Steam answers only about 20 such pages in a row and then refuses for a while; the app then waits and continues, which makes large collections slow to check. The limit covers only the mods' own pages, so browsing the Workshop in the built-in browser goes on. For more than 20 mods the app asks whether to check all at once, in steps with a pause, or before installing.
-- Downloads use SteamCMD with anonymous login. Some mods cannot be downloaded that way, for instance those of games you have to own. For these you can enter your Steam account under **Settings → Downloading** and click **Sign in...**; by default the account is used only for the mods that failed anonymously. Without an account, such mods are reported as failed in the mod list.
+- Downloads use SteamCMD with anonymous login. Some mods cannot be downloaded that way, for instance those of games you have to own. For these you can enter your Steam account under **Settings → Downloading** and click **Sign in...**; by default the account is used only for the mods that failed anonymously, and the app remembers games that need it, so their mods use it from the start. Without an account, such mods are reported as failed in the mod list.
 - Downloads run in small batches with automatic retries to stay well within Steam's limits.
 - The app never sees or stores your Steam password. You type it, and the Steam Guard code if asked, in SteamCMD's own window, and SteamCMD keeps the sign-in. The app stores only the account name, and shows it as `<account>` in the log.
 
